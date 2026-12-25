@@ -1,0 +1,62 @@
+==============================================================================
+ROUND 3 P0 MANDATORY SCIENTIFIC AUDIT
+==============================================================================
+
+[0] Checking V_path(s) vs true relaxed min_z V_PES(s, z) (Audit 3.9)...
+    Model I : max(V_min - V_path) = -21.805 meV at s=0.05 bohr (at s_f: +0.00e+00 meV)
+    Model II: max(V_min - V_path) = -16.982 meV at s=0.05 bohr
+    Model III: max(V_min - V_path) = -17.642 meV at s=0.05 bohr
+
+[1] Model I: dt convergence, energy-resolved unitarity & rigid-1D resonance diagnosis...
+    Model I dt=15 vs 7.5 au (T=6.53 ps, N_st=22): RMS=1.817e-05, max=9.478e-05
+    Spectral weight |g|^2 rel: 10meV=0.032, 15meV=0.073, 20meV=0.135, 220meV=0.013
+    Rigid 1D (6.53 ps): rem_norm=4.08e-05, med|U-1|=9.47e-05, max=3.357e-02 at 17 meV
+    GH22 time RMS (6.53 vs 9.80 ps): all=3.994e-03, E>=60meV=2.695e-03
+
+[2] Model I Finite Temperature (300 K): n0 = 0..8 (99.91% weight), N_st = 22, 26, 30, 34...
+    Thermal trunc n0=0..3 (95.470%): renorm RMS=6.06e-03 (max 2.37e-02) | unrenorm RMS=3.67e-02
+    Thermal trunc n0=0..4 (97.910%): renorm RMS=2.97e-03 (max 1.18e-02) | unrenorm RMS=1.71e-02
+    Thermal trunc n0=0..5 (99.036%): renorm RMS=1.37e-03 (max 5.26e-03) | unrenorm RMS=7.93e-03
+    Thermal trunc n0=0..6 (99.555%): renorm RMS=5.69e-04 (max 2.05e-03) | unrenorm RMS=3.66e-03
+    Thermal trunc n0=0..7 (99.795%): renorm RMS=1.83e-04 (max 6.16e-04) | unrenorm RMS=1.67e-03
+    Thermal trunc n0=0..8 (99.905%): renorm RMS=0.00e+00 (max 0.00e+00) | unrenorm RMS=7.60e-04
+    Basis trunc N_st=22 vs 34 (n0=0..8): n0=4 RMS=5.84e-03, n0=8 RMS=5.30e-02, 300K avg RMS=6.40e-04
+    Basis trunc N_st=26 vs 34 (n0=0..8): n0=4 RMS=7.06e-04, n0=8 RMS=1.26e-02, 300K avg RMS=5.28e-05
+    Basis trunc N_st=30 vs 34 (n0=0..8): n0=4 RMS=1.90e-05, n0=8 RMS=8.29e-04, 300K avg RMS=1.72e-06
+
+[3] Model II: dt convergence (18 vs 9 au) & T = 5.49 ps basis ranking check...
+    Model II dt=18 vs 9 au (T=3.66 ps, Hier N_st=51): RMS=1.153e-05, max=5.942e-05
+    Model II time diff 3.66 vs 5.49 ps: all RMS=2.213e-03, E>=60meV RMS=1.054e-03, max at 33 meV
+    Model II at 5.49 ps: Hier(51) RMS=3.834e-03 vs Direct(99) RMS=6.302e-03
+
+[4] Model III: Independent 3D Gauss-Hermite Nonlinear PES vs QVC Matrix Audit...
+    s=+5.00 bohr: C_QVC vs GH max=0.000 meV (RMS 0.000), eig0..5 max=0.000 meV | LVC eig0..5 max=0.128 meV
+    s=+2.75 bohr: C_QVC vs GH max=0.000 meV (RMS 0.000), eig0..5 max=0.000 meV | LVC eig0..5 max=2.005 meV
+    s=+0.90 bohr: C_QVC vs GH max=0.558 meV (RMS 0.062), eig0..5 max=0.283 meV | LVC eig0..5 max=4.426 meV
+    s=+0.45 bohr: C_QVC vs GH max=0.151 meV (RMS 0.013), eig0..5 max=0.058 meV | LVC eig0..5 max=6.538 meV
+    s=-4.00 bohr: C_QVC vs GH max=0.000 meV (RMS 0.000), eig0..5 max=0.000 meV | LVC eig0..5 max=5.363 meV
+
+[5] Model III: Unconstrained Basis Definition (326 vs 328 vs 433) & Mode-3 Analysis...
+    Unconstrained state counts: {'Neff=6': 24, 'Neff=8': 45, 'Neff=10': 76, 'Neff=12': 117, 'Neff=14': 172, 'Neff=16': 241, 'Neff=18': 328, 'Neff=20': 433}
+    Exact states excluded by Round 2 tuple (18,9,6) at Neff=18 (326 vs 328): [(0, 0, 7), (0, 10, 0)]
+    Ref 326 vs 328 (effect of (0,10,0),(0,0,7)): RMS=8.960e-07, max=5.540e-06
+    Ref 241 vs 328: RMS=3.931e-04
+    Ref 328 vs 433 (Neff=18 vs 20): RMS=1.158e-04, max=5.207e-04
+    Hier Neff=14 (N_st=172) vs Ref(433): RMS=1.153e-03, max=7.511e-03
+    Hier Neff=16 (N_st=241) vs Ref(433): RMS=4.203e-04, max=1.929e-03
+    M=2 only (n3=0) Neff=14 (N_st= 67) vs M=3 Ref(433): RMS=2.762e-03, max=1.196e-02
+    M=2 only (n3=0) Neff=16 (N_st= 85) vs M=3 Ref(433): RMS=2.515e-03, max=1.150e-02
+    M=2 only (n3=0) Neff=18 (N_st=106) vs M=3 Ref(433): RMS=2.501e-03, max=1.152e-02
+    M=2 only (n3=0) Neff=20 (N_st=129) vs M=3 Ref(433): RMS=2.490e-03, max=1.150e-02
+    Q3 excitation fraction (P_diss>0.05): mean=10.34%, max=13.90% (max abs prob 0.109)
+    Mean bare <dE> shares (mode 1 / 2 / 3): 65.97 / 6.58 / 1.23 meV (89.3% / 9.0% / 1.7%)
+    Max Q3 shift on P_diss: +0.0115 at E=32 meV
+
+[6] Model III: Propagation-time (2.61, 3.92, 5.22 ps), unitarity, dt & K convergence (Hier N_st=117)...
+    Model III rem_norm (2.61 / 3.92 / 5.22 ps): 3.909e-02 / 1.702e-02 / 1.210e-02
+    Model III med|U-1| (2.61 / 3.92 / 5.22 ps): 1.63e-03 / 6.88e-04 / 5.64e-04
+    Model III time RMS vs 5.22 ps: 2.61ps all=3.731e-03 (E>=60: 1.109e-03); 3.92ps all=1.950e-03 (E>=60: 6.975e-04)
+    Model III dt=18 vs 9 au: RMS=2.397e-05, max=8.898e-05
+    Model III Taylor K=5 vs 7: RMS=6.897e-10, max=3.125e-09
+
+[DONE] Round 3 P0 audit completed in 2258.8 s -> data/round3

@@ -1,0 +1,37 @@
+============================================================================
+TASK 4: MODEL III (M = 3 PHONON MODES + 3x3 DUSCHINSKY) BENCHMARK
+============================================================================
+[1] Running self-converged M=3 references: Ref A (N_st=241) vs Ref B (N_st=326)...
+    Hessian 3x3 min eig ratio: before=0.9122, after=0.9122, clipped=0
+    Ref A vs Ref B self-convergence: RMS=3.931e-04, max=1.978e-03, rem_norm(Ref B)=4.282e-02, t(Ref B)=155.7s
+
+[2] Mode-truncation error floors (M=1 only, M=2 only)...
+    M=1 only (N_st= 15): RMS=1.263e-02, max=5.101e-02
+    M=2 only (N_st= 67): RMS=2.759e-03, max=1.196e-02
+
+[3] Direct-Product basis sweep (Matrix-Free Sparse Taylor, K=5)...
+    Direct   4x3x2 N_st= 60: RMS=1.701e-02, max=7.761e-02, t=30.38s, op_mem=34.4 KB
+    Direct   6x4x3 N_st=140: RMS=1.543e-02, max=8.070e-02, t=72.74s, op_mem=57.4 KB
+    Direct   8x5x3 N_st=216: RMS=1.311e-02, max=8.301e-02, t=117.89s, op_mem=79.8 KB
+    Direct  10x5x4 N_st=330: RMS=5.596e-03, max=3.507e-02, t=139.98s, op_mem=114.9 KB
+
+[4] Uniform Simplex Fock sweep (n1+n2+n3 <= N_max)...
+    Simplex N_max= 5 N_st= 56: RMS=1.605e-02, max=7.216e-02, t=29.11s, op_mem=32.1 KB
+    Simplex N_max= 7 N_st=120: RMS=1.802e-02, max=7.997e-02, t=62.36s, op_mem=49.1 KB
+    Simplex N_max= 9 N_st=220: RMS=9.227e-03, max=6.634e-02, t=114.44s, op_mem=77.3 KB
+    Simplex N_max=11 N_st=364: RMS=4.313e-03, max=2.187e-02, t=189.03s, op_mem=119.6 KB
+
+[5] Hierarchical Fock sweep (n1 + 1.8 n2 + 2.5 n3 <= N_eff)...
+    Hier N_eff= 6.0 N_st= 24: RMS=1.655e-02, max=7.370e-02, t=10.13s, op_mem=24.1 KB
+    Hier N_eff= 8.0 N_st= 45: RMS=1.182e-02, max=6.014e-02, t=20.19s, op_mem=28.8 KB
+    Hier N_eff=10.0 N_st= 76: RMS=7.247e-03, max=3.892e-02, t=36.69s, op_mem=36.3 KB
+    Hier N_eff=12.0 N_st=117: RMS=3.340e-03, max=1.817e-02, t=59.53s, op_mem=46.9 KB
+
+[6] Direct Measured Performance & Memory: Dense Pre-Diag vs Matrix-Free Sparse Taylor...
+    Hier N_eff=6    (N_st= 24): MF vs PD RMS=2.35e-10 | OpMem PD=1.22 MB vs MF=0.024 MB (51.8x) | Total PD=6.56s (setup 0.01s) vs MF=10.13s (0.65x)
+    Hier N_eff=8    (N_st= 45): MF vs PD RMS=5.95e-10 | OpMem PD=4.13 MB vs MF=0.028 MB (146.9x) | Total PD=21.87s (setup 0.06s) vs MF=20.20s (1.08x)
+    Hier N_eff=10   (N_st= 76): MF vs PD RMS=7.72e-10 | OpMem PD=11.58 MB vs MF=0.035 MB (326.4x) | Total PD=318.30s (setup 0.43s) vs MF=36.70s (8.67x)
+    Hier N_eff=12   (N_st=117): MF vs PD RMS=6.90e-10 | OpMem PD=27.19 MB vs MF=0.046 MB (593.3x) | Total PD=511.37s (setup 0.78s) vs MF=59.53s (8.59x)
+    Simplex N_max=9 (N_st=220): MF vs PD RMS=8.16e-10 | OpMem PD=95.39 MB vs MF=0.075 MB (1264.1x) | Total PD=961.32s (setup 2.68s) vs MF=114.45s (8.40x)
+
+[DONE] Saved Model III benchmark in 3006.0 s to data/round2

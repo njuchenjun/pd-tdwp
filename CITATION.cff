@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use this code or benchmark dataset, please cite the accompanying manuscript."
+title: "PD-TDWP Benchmarks: A Time-Dependent Wavepacket Framework for Molecule-Surface Reactive Scattering with Quantized Lattice Motion"
+authors:
+  - family-names: "Chen"
+    given-names: "Jun"
+    email: "chenjun@fjirsm.ac.cn"
+    affiliation: "State Key Laboratory of Structural Chemistry, Fujian Institute of Research on the Structure of Matter, Chinese Academy of Sciences"
+date-released: "2026-12-26"
+license: "MIT"
+keywords:
+  - quantum reactive scattering
+  - time-dependent wavepacket
+  - molecule-surface dynamics
+  - quantized lattice motion
+  - phonon-diabatic representation

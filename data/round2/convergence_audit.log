@@ -1,0 +1,58 @@
+============================================================================
+TASK 3: MODEL I & MODEL II COMPREHENSIVE CONVERGENCE AUDIT
+============================================================================
+
+[1] Model I Propagation Time Convergence & Unitarity Diagnosis (N_st=18 GH)...
+  T= 3.27 ps: rem_norm=1.75e-02, med|U-1|=1.50e-03, max|U-1|=6.390e-01 (at 20 meV), max(E>=80)=5.021e-02 (at 80 meV)
+  T= 6.53 ps: rem_norm=6.85e-03, med|U-1|=8.93e-04, max|U-1|=4.094e-01 (at 26 meV), max(E>=80)=2.732e-02 (at 80 meV)
+  T= 9.80 ps: rem_norm=3.03e-03, med|U-1|=5.81e-04, max|U-1|=5.682e-01 (at 26 meV), max(E>=80)=2.437e-02 (at 100 meV)
+  Time conv RMS(P_diss): 3.27ps vs 9.80ps = 7.891e-03; 6.53ps vs 9.80ps = 3.742e-03
+
+[2] Model I Spatial Grid, CAP & 2D q-Grid Convergence (T = 6.53 ps, 18000 steps)...
+  N_s 512 vs 768: RMS=2.93e-05, max=1.05e-04
+  CAP default vs wide: RMS=2.22e-05, max|U-1|(E>=80): 2.73e-02 -> 2.74e-02
+  2D q-grid 96 vs 128: RMS=1.51e-13, max=2.14e-13
+  Converged T=6.53 ps vs 2D(128): GH RMS=3.543e-03, QVC RMS=3.411e-03, LVC RMS=5.064e-02
+  Model I min(k_eff)/k_1 = 0.7119 (>0 strictly positive definite!)
+
+[3] Model I Local-Adiabatic Projection Consistency at s_f = -4.5 bohr...
+  Flux sum invariance max|sum_adb - sum_bare| = 1.34e-14
+  ||dU/ds(s_f)||_F: all=5.58e-04, low6=3.68e-04 bohr^-1
+  Ch 0..5 vs 2D numerical eigenstates: N_st=18 RMS=1.674e-01 (max 4.504e-01); N_st=24 RMS=1.675e-01 (max 4.518e-01)
+
+[4] Finite-Temperature (T_s = 300 K) Uniform Basis Convergence (n0 = 0..4)...
+  N_st=16 vs 26: n0=4 RMS=4.26e-02 (max 2.11e-01), 300K avg RMS=4.71e-03 (max 3.67e-02)
+  N_st=18 vs 26: n0=4 RMS=3.01e-02 (max 3.16e-01), 300K avg RMS=2.81e-03 (max 1.91e-02)
+  N_st=22 vs 26: n0=4 RMS=5.71e-03 (max 3.47e-02), 300K avg RMS=6.02e-04 (max 5.19e-03)
+
+[5] Strong Polaron (dz_eq = 0.14 A, S = 9.15) 2D Ref Convergence & Basis Sweep (T=6.53 ps)...
+  N_st= 6: bare max=1.466e-01 (rms 7.13e-02) | mid max=4.327e-01 (rms 1.49e-01)
+  N_st= 8: bare max=1.125e-01 (rms 5.31e-02) | mid max=3.418e-01 (rms 1.53e-01)
+  N_st=10: bare max=1.329e-01 (rms 4.82e-02) | mid max=2.266e-01 (rms 8.88e-02)
+  N_st=12: bare max=4.702e-01 (rms 8.54e-02) | mid max=1.256e-01 (rms 3.43e-02)
+  N_st=14: bare max=2.851e-01 (rms 8.09e-02) | mid max=2.880e-02 (rms 5.61e-03)
+  N_st=16: bare max=3.710e-01 (rms 9.61e-02) | mid max=1.150e-02 (rms 2.06e-03)
+  N_st=20: bare max=3.457e-01 (rms 7.57e-02) | mid max=1.732e-03 (rms 3.40e-04)
+  N_st=24: bare max=1.757e-01 (rms 2.95e-02) | mid max=1.336e-04 (rms 2.28e-05)
+
+[6] Model II (M = 2 + Duschinsky) 3D Grid/Time Convergence & Spectral Hessian Audit...
+  3D Time conv: 1.83ps rem=8.919e-02 (26.6s) | 3.66ps rem=2.355e-02 (53.0s) | 5.49ps rem=1.608e-02 (79.1s)
+  3D RMS diff: 1.83 vs 5.49 ps = 6.468e-03; 3.66 vs 5.49 ps = 2.213e-03
+  3D Grid conv (3.66ps): 28x22 vs 36x28 RMS = 7.153e-04, max = 4.102e-03
+  3D Unitarity med|U-1|: 3.66ps=8.21e-04, 5.49ps=2.96e-04
+  Model II Hessian min eig ratio: before=0.8402, after=0.8402, clipped=0
+  Model II M=1 only (N_st=13): RMS=1.336e-02, max=4.768e-02
+    Direct (4,4) N_st= 25: RMS=1.773e-02, max=7.795e-02, t=32.3s
+    Direct (6,5) N_st= 42: RMS=1.633e-02, max=7.872e-02, t=26.7s
+    Direct (8,6) N_st= 63: RMS=1.393e-02, max=9.321e-02, t=33.0s
+    Direct (10,8) N_st= 99: RMS=6.590e-03, max=3.722e-02, t=51.9s
+    Simplex N_max= 5 N_st= 21: RMS=1.623e-02, max=7.010e-02, t=26.7s
+    Simplex N_max= 7 N_st= 36: RMS=1.877e-02, max=8.400e-02, t=17.3s
+    Simplex N_max= 9 N_st= 55: RMS=8.386e-03, max=6.317e-02, t=24.8s
+    Simplex N_max=11 N_st= 78: RMS=4.460e-03, max=2.087e-02, t=33.3s
+    Hier N_eff= 6 N_st= 16: RMS=1.717e-02, max=8.043e-02, t=13.9s
+    Hier N_eff= 8 N_st= 25: RMS=1.365e-02, max=8.099e-02, t=17.7s
+    Hier N_eff=10 N_st= 37: RMS=7.786e-03, max=4.198e-02, t=17.1s
+    Hier N_eff=12 N_st= 51: RMS=3.577e-03, max=1.848e-02, t=22.7s
+
+[DONE] Saved Round 2 convergence audit in 1122.8 s to data/round2

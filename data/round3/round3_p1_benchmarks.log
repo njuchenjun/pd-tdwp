@@ -1,0 +1,76 @@
+==============================================================================
+ROUND 3 P1 SCIENTIFIC STRENGTHENING BENCHMARKS
+==============================================================================
+Environment: {
+  "cpu_model": "Apple M3 Max",
+  "logical_cores": "14",
+  "ram_gb": 36.0,
+  "os": "macOS 26.7.3 (arm64)",
+  "python": "3.13.9",
+  "numpy": "2.3.5",
+  "scipy": "1.16.3",
+  "blas": "OpenBLAS 0.3.30 (USE_OPENMP=0, ARM64 NEON)",
+  "env_threads": {
+    "OPENBLAS_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "VECLIB_MAXIMUM_THREADS": "1"
+  },
+  "precision": "IEEE-754 FP64 (float64 / complex128)"
+}
+
+[1] Strong-Polaron Exact Local-Eigenstate Overlap Analysis (dz_eq=0.14 A, eta=0.18)...
+    Force-const reduction = 18% -> frequency reduction = 9.45%
+    product_plateau  (hw_loc=18.11 meV, <q>=0.1400 A): missing weight(chi_0) @ N=16: bare=3.16e-02, mid=6.33e-08 | @ N=24: bare=8.92e-05, mid=8.18e-14
+    inner_barrier    (hw_loc=17.54 meV, <q>=0.1523 A): missing weight(chi_0) @ N=16: bare=9.74e-02, mid=2.63e-06 | @ N=24: bare=8.89e-04, mid=2.02e-11
+    precursor_well   (hw_loc=19.05 meV, <q>=0.0724 A): missing weight(chi_0) @ N=16: bare=3.68e-08, mid=0.00e+00 | @ N=24: bare=1.25e-14, mid=0.00e+00
+    Ideal Poisson missing weight @ N=16: bare=2.50e-02, mid=3.13e-09
+
+[2] Model II Fair Basis Comparison: Anisotropic Direct Products & Weight Sensitivity...
+    M2 Aniso Direct 10x4 (N_st=55): RMS=6.670e-03, max=3.744e-02, t=20.0s
+    M2 Aniso Direct 12x4 (N_st=65): RMS=2.488e-03, max=1.405e-02, t=22.4s
+    M2 Aniso Direct 12x5 (N_st=78): RMS=2.450e-03, max=1.394e-02, t=26.4s
+    M2 Aniso Direct 12x6 (N_st=91): RMS=2.446e-03, max=1.400e-02, t=31.9s
+    M2 Weight pure_energy_w0.70  (Neff= 7.6, N_st=51, max=( 7,10)): RMS=1.863e-02, max=8.207e-02
+    M2 Weight w2=1.4             (Neff=10.6, N_st=50, max=(10, 7)): RMS=7.225e-03, max=4.122e-02
+    M2 Weight w2=1.8_default     (Neff=12.0, N_st=51, max=(12, 6)): RMS=3.577e-03, max=1.848e-02
+    M2 Weight w2=2.2             (Neff=13.0, N_st=49, max=(13, 5)): RMS=2.960e-03, max=1.798e-02
+    M2 Weight w2=2.6             (Neff=14.0, N_st=49, max=(14, 5)): RMS=1.876e-03, max=8.880e-03
+
+[3] Model III Fair Basis Comparison vs Unconstrained Ref (N_st=433, Neff=20)...
+    M3 Direct  4x3x2 (aniso=False, N_st= 60): RMS=1.700e-02, max=7.762e-02, t=22.9s
+    M3 Direct  6x4x3 (aniso=False, N_st=140): RMS=1.543e-02, max=8.070e-02, t=58.1s
+    M3 Direct  8x5x3 (aniso=False, N_st=216): RMS=1.311e-02, max=8.304e-02, t=95.8s
+    M3 Direct 10x5x4 (aniso=False, N_st=330): RMS=5.613e-03, max=3.511e-02, t=112.6s
+    M3 Direct 10x4x2 (aniso=True , N_st=165): RMS=5.631e-03, max=3.517e-02, t=71.4s
+    M3 Direct 12x4x2 (aniso=True , N_st=195): RMS=2.082e-03, max=1.311e-02, t=83.8s
+    M3 Direct 12x5x3 (aniso=True , N_st=312): RMS=2.072e-03, max=1.311e-02, t=100.1s
+    M3 Direct 14x5x3 (aniso=True , N_st=360): RMS=6.168e-04, max=3.367e-03, t=120.8s
+    M3 Simplex N_max= 5 (N_st= 56): RMS=1.605e-02, max=7.214e-02, t=22.5s
+    M3 Simplex N_max= 7 (N_st=120): RMS=1.802e-02, max=7.997e-02, t=48.7s
+    M3 Simplex N_max= 9 (N_st=220): RMS=9.231e-03, max=6.632e-02, t=91.5s
+    M3 Simplex N_max=11 (N_st=364): RMS=4.317e-03, max=2.191e-02, t=152.0s
+    M3 Hier default Neff= 6 (N_st= 24): RMS=1.655e-02, max=7.374e-02, t=8.0s
+    M3 Hier default Neff= 8 (N_st= 45): RMS=1.182e-02, max=6.017e-02, t=17.8s
+    M3 Hier default Neff=10 (N_st= 76): RMS=7.249e-03, max=3.896e-02, t=30.2s
+    M3 Hier default Neff=12 (N_st=117): RMS=3.359e-03, max=1.812e-02, t=46.3s
+    M3 Hier default Neff=14 (N_st=172): RMS=1.153e-03, max=7.511e-03, t=70.5s
+    M3 Hier default Neff=16 (N_st=241): RMS=4.203e-04, max=1.929e-03, t=78.3s
+    M3 Weight pure_energy_117      w=(1.0, 0.7, 0.55) (N_st=135, max=[5, 8, 10]): RMS=1.578e-02, max=7.252e-02
+    M3 Weight mild_1.5_2.0_117     w=(1.0, 1.5, 2.0) (N_st=120, max=[10, 7, 5]): RMS=6.473e-03, max=3.832e-02
+    M3 Weight default_1.8_2.5_117  w=(1.0, 1.8, 2.5) (N_st=117, max=[12, 6, 4]): RMS=3.359e-03, max=1.812e-02
+    M3 Weight strong_2.0_3.0_117   w=(1.0, 2.0, 3.0) (N_st=123, max=[13, 6, 4]): RMS=1.882e-03, max=8.146e-03
+    M3 Weight mild_1.5_2.0_173     w=(1.0, 1.5, 2.0) (N_st=169, max=[12, 8, 6]): RMS=3.112e-03, max=1.695e-02
+    M3 Weight default_1.8_2.5_173  w=(1.0, 1.8, 2.5) (N_st=172, max=[14, 7, 5]): RMS=1.153e-03, max=7.511e-03
+    M3 Weight strong_2.0_3.0_173   w=(1.0, 2.0, 3.0) (N_st=174, max=[15, 7, 5]): RMS=6.395e-04, max=3.485e-03
+
+[4] Repeated-Trial Single-Threaded Propagator Benchmark (N_rep=3 + warm-up)...
+    Hier Neff=6    (N_st= 24): OpMem U=1.22 MB | Pfused=2.25 MB | MF=0.024 MB (52x/96x) | 6k-step: U_ri=4.5s, Pfused=2.7s, MF_stack=11.2s, MF_loop9=27.5s (U/MF=0.40x)
+    Hier Neff=8    (N_st= 45): OpMem U=4.13 MB | Pfused=7.91 MB | MF=0.028 MB (147x/281x) | 6k-step: U_ri=8.2s, Pfused=5.2s, MF_stack=21.2s, MF_loop9=30.1s (U/MF=0.39x)
+    Hier Neff=10   (N_st= 76): OpMem U=11.58 MB | Pfused=22.56 MB | MF=0.035 MB (326x/636x) | 6k-step: U_ri=17.6s, Pfused=10.6s, MF_stack=33.9s, MF_loop9=37.0s (U/MF=0.52x)
+    Hier Neff=12   (N_st=117): OpMem U=27.19 MB | Pfused=53.47 MB | MF=0.046 MB (593x/1167x) | 6k-step: U_ri=38.9s, Pfused=22.7s, MF_stack=50.0s, MF_loop9=49.7s (U/MF=0.78x)
+      [6k direct verify] MF=50.6s vs U_ri=38.5s, RMS=6.90e-10
+    Simplex Nmax=9 (N_st=220): OpMem U=95.39 MB | Pfused=189.06 MB | MF=0.075 MB (1264x/2506x) | 6k-step: U_ri=127.2s, Pfused=74.5s, MF_stack=93.9s, MF_loop9=82.8s (U/MF=1.35x)
+      [6k direct verify] MF=94.0s vs U_ri=126.3s, RMS=8.16e-10
+    Hier Neff=18   (N_st=328): OpMem U=211.41 MB | Pfused=420.25 MB | MF=0.103 MB (2045x/4066x) | 6k-step: U_ri=396.1s, Pfused=171.1s, MF_stack=108.4s, MF_loop9=116.0s (U/MF=3.65x)
+
+[DONE] Round 3 P1 benchmarks completed in 2965.5 s -> data/round3
