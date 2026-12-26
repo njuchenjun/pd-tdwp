@@ -18,6 +18,7 @@ Thumbs.db
 # LaTeX build artifacts
 *.aux
 *.log
+!results/**/*.log
 *.out
 *.blg
 *.fls

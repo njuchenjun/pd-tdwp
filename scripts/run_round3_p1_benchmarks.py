@@ -39,8 +39,8 @@ from scipy.special import gammaln
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SCRIPT_DIR = Path(__file__).resolve().parent
-R2_DIR = REPO_ROOT / "data" / "round2"
-R3_DIR = REPO_ROOT / "data" / "round3"
+R2_DIR = REPO_ROOT / "results" / "round2"
+R3_DIR = REPO_ROOT / "results" / "round3"
 R3_DIR.mkdir(parents=True, exist_ok=True)
 
 sys.path.insert(0, str(SCRIPT_DIR))

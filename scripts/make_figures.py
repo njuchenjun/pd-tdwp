@@ -24,9 +24,9 @@ from matplotlib.patches import FancyBboxPatch, Circle
 from mpl_toolkits.axes_grid1.inset_locator import inset_axes
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-R2_DIR = REPO_ROOT / "data" / "round2"
-R3_DIR = REPO_ROOT / "data" / "round3"
-FIG_DIR = REPO_ROOT / "figures"
+R2_DIR = REPO_ROOT / "results" / "round2"
+R3_DIR = REPO_ROOT / "results" / "round3"
+FIG_DIR = REPO_ROOT / "paper_v1" / "figures"
 FIG_DIR.mkdir(parents=True, exist_ok=True)
 
 C_DEEP   = "#0E3F8C"

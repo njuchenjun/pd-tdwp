@@ -27,11 +27,11 @@ from matplotlib.patches import FancyBboxPatch, Circle
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SCRIPT_DIR = Path(__file__).resolve().parent
-PROTO_RES = REPO_ROOT / "data" / "round2"
-FIG_DIR = REPO_ROOT / "figures"
-DATA_DIR = REPO_ROOT / "data"
+PROTO_RES = REPO_ROOT / "results" / "round2"
+FIG_DIR = REPO_ROOT / "paper_v1" / "figures"
+RESULTS_DIR = REPO_ROOT / "results"
 FIG_DIR.mkdir(parents=True, exist_ok=True)
-DATA_DIR.mkdir(parents=True, exist_ok=True)
+RESULTS_DIR.mkdir(parents=True, exist_ok=True)
 
 sys.path.insert(0, str(SCRIPT_DIR))
 import pd_tdwp_1d_prototype as m1
@@ -457,10 +457,10 @@ def run_model2_benchmarks():
         "hierarchical": res_hier,
         "hier_featured_n_st": n_hier_best,
     }
-    with open(DATA_DIR / "m2_benchmark_summary.json", "w", encoding="utf-8") as f:
+    with open(RESULTS_DIR / "m2_benchmark_summary.json", "w", encoding="utf-8") as f:
         json.dump(out, f, indent=2)
     np.savez_compressed(
-        DATA_DIR / "m2_benchmark_curves.npz",
+        RESULTS_DIR / "m2_benchmark_curves.npz",
         energies_ev=energies_ev,
         p3d=p3d,
         pm1=pm1,
@@ -711,7 +711,7 @@ def make_fig3_polaron():
 # ---------------------------------------------------------------------------
 def make_fig4_m2(m2_meta):
     print("Rendering fig4_m2_multimode...")
-    d2 = np.load(DATA_DIR / "m2_benchmark_curves.npz")
+    d2 = np.load(RESULTS_DIR / "m2_benchmark_curves.npz")
     E = d2["energies_ev"] * 1e3
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.2, 2.95), dpi=320)
@@ -788,8 +788,8 @@ def make_fig5_dissipation():
 
 
 if __name__ == "__main__":
-    if "--figs-only" in sys.argv and (DATA_DIR / "m2_benchmark_summary.json").exists():
-        with open(DATA_DIR / "m2_benchmark_summary.json", "r", encoding="utf-8") as f:
+    if "--figs-only" in sys.argv and (RESULTS_DIR / "m2_benchmark_summary.json").exists():
+        with open(RESULTS_DIR / "m2_benchmark_summary.json", "r", encoding="utf-8") as f:
             m2_meta = json.load(f)
     else:
         m2_meta = run_model2_benchmarks()
