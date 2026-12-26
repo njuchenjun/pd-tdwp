@@ -1,0 +1,312 @@
+\documentclass[aip,jcp,preprint,amsmath,amssymb,superscriptaddress,floatfix]{revtex4-1}
+
+\usepackage{graphicx}
+\usepackage{bm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+
+\renewcommand{\thepage}{S\arabic{page}}
+\renewcommand{\thetable}{S\arabic{table}}
+\renewcommand{\thefigure}{S\arabic{figure}}
+\renewcommand{\theequation}{S\arabic{equation}}
+
+\newcommand{\Nst}{N_{\mathrm{st}}}
+\newcommand{\Nmax}{N_{\max}}
+\newcommand{\Pdiss}{P^{\mathrm{diss}}}
+
+\begin{document}
+
+\title{Supporting Information: A Time-Dependent Wavepacket Framework for Molecule--Surface Reactive Scattering with Quantized Lattice Motion}
+
+\author{Jun Chen}
+\email{chenjun@fjirsm.ac.cn}
+\affiliation{State Key Laboratory of Structural Chemistry, Fujian Institute of Research on the Structure of Matter, Chinese Academy of Sciences, Fuzhou 350002, China}
+\affiliation{Fujian Provincial Key Laboratory of Theoretical and Computational Chemistry, Xiamen 361005, China}
+
+\date{\today}
+
+\maketitle
+
+\section*{S1. Complete Model Potential, Grid, Wavepacket, CAP, and Basis Definitions}
+
+All propagations are carried out in atomic units ($\hbar = 1$, $m_e = 1$, $1\text{ Ha} = 27.211386246\text{ eV}$, $1\text{ bohr} = 0.529177211\text{ \AA}$, $1\text{ u} = 1822.888486\text{ }m_e$, $1\text{ au time} = 0.024188843\text{ fs}$) using IEEE-754 double precision (\texttt{float64} / \texttt{complex128}). The molecular mass is $m_{\mathrm{mol}} = 2.01565\text{ u}$ ($\mathrm{H_2}$) and the surface-atom mass is $m_s = 195.084\text{ u}$ (Pt). Physical surface-mode displacement coordinates $z_k$ (in bohr or \AA) relate to the mass-weighted normal coordinates $Q_k$ of Sec.~II of the main text via $Q_k = \sqrt{m_s}\,z_k$ ($k_k = m_s\omega_k^2$). Local force-constant reduction fractions $\eta_k$ give softened harmonic frequencies $\omega_{k,\mathrm{eff}} = \omega_k\sqrt{1 - \eta_k}$ in the chemisorbed plateau (for example, $\eta_1 = 0.18$ yields a $9.45\%$ frequency lowering from $20.00$ to $18.11\text{ meV}$).
+
+The initial incoming wavepacket is a Gaussian centered at $s_0$ with width $\delta_s$ and mean incident kinetic energy $E_0 = 75\text{ meV}$ ($k_0 = \sqrt{2 m_{\mathrm{mol}} E_0}/\hbar$),
+\begin{equation}
+    g_{\mathrm{raw}}(s) = (2\pi \delta_s^2)^{-1/4} \exp\!\left[-\frac{(s - s_0)^2}{4\delta_s^2} - \mathrm{i} k_0 (s - s_0)\right],
+    \label{eq:s_graw}
+\end{equation}
+filtered smoothly in momentum space to suppress $k \ge 0$ components,
+\begin{equation}
+    \tilde{g}_{\mathrm{in}}(k) = \tilde{g}_{\mathrm{raw}}(k) \cdot \frac{1}{2}\left[1 - \tanh\!\left(\frac{k + 0.35}{0.12}\right)\right],
+    \label{eq:s_kfilt}
+\end{equation}
+and renormalized so that $\int |g_{\mathrm{in}}(s)|^2\,\mathrm{d}s = 1$. Cubic complex absorbing potentials (CAPs) are applied as $\exp[-\frac{1}{2}W_{\mathrm{CAP}}(s)\Delta t]$ on each potential half-step:
+\begin{equation}
+    W_{\mathrm{CAP}}(s) =
+    \begin{cases}
+        W_L \left(\dfrac{s_L - s}{s_L - s_{\min}}\right)^3, & s < s_L, \\[8pt]
+        W_R \left(\dfrac{s - s_R}{s_{\max} - s_R}\right)^3, & s > s_R, \\[6pt]
+        0, & s_L \le s \le s_R.
+    \end{cases}
+    \label{eq:s_cap}
+\end{equation}
+In Model~I, Gauss--Hermite quadrature uses $N_q = \max(2\Nst + 8, 28)$ nodes ($N_q = 52$ at $\Nst = 22$, $56$ at $\Nst = 24$, and $76$ at $\Nst = 34$). For QVC propagations in Models~I--III, the repulsive-wall damping window uses $V_{\mathrm{cut}} = 3.5\text{ eV}$ and $\Delta V = 0.5\text{ eV}$, and the spectral positive-definiteness floor is set to $0.25\min_k k_k$; full spectral checks across every grid point confirm that $\mathbf{H}_{\mathrm{eff}}(s)$ stays strictly positive definite everywhere ($\min_s \lambda_{\min}/\min_k k_k = 0.712, 0.840, 0.912$ for Models~I--III, respectively), so clipping is never triggered.
+
+For Model~III, the hierarchical Fock basis is defined strictly without secondary per-mode caps as
+\begin{equation}
+    \mathcal{I}_{\mathrm{hier}}(N_{\mathrm{eff}};\mathbf{w}) = \left\{(n_1,n_2,n_3)\in\mathbb{Z}_{\ge 0}^3 \;\Big|\; w_1 n_1 + w_2 n_2 + w_3 n_3 \le N_{\mathrm{eff}} + 10^{-9}\right\},
+    \label{eq:s_m3_basis}
+\end{equation}
+with default weights $\mathbf{w}=(1.0, 1.8, 2.5)$, producing exact basis sizes $\Nst = 24$, $45$, $76$, $117$, $172$, $241$, $328$, and $433$ at $N_{\mathrm{eff}} = 6$, $8$, $10$, $12$, $14$, $16$, $18$, and $20$, respectively (maximum single-mode occupations $(20, 11, 8)$ at $N_{\mathrm{eff}}=20$). All model PES, grid, CAP, and propagation parameters are compiled in Table~\ref{tab:s_params}.
+
+\begin{table*}[t]
+\centering
+\caption{Complete physical and numerical parameters for Models~I, II, and III.}
+\label{tab:s_params}
+{\scriptsize
+\setlength{\tabcolsep}{2.2pt}
+\begin{ruledtabular}
+\begin{tabular}{@{}llll@{}}
+Parameter & Model~I ($M=1$) & Model~II ($M=2$) & Model~III ($M=3$) \\
+\hline
+Grid $[s_{\min}, s_{\max}]$, $N_s$ & $[-16, 40]\text{ bohr}$, $512$ & $[-14, 34]\text{ bohr}$, $256$ & $[-14, 34]\text{ bohr}$, $256$ \\
+Flux planes $s_f$, $s_{\mathrm{asy}}$ & $-4.5$, $23.0\text{ bohr}$ & $-4.0$, $22.0\text{ bohr}$ & $-4.0$, $22.0\text{ bohr}$ \\
+CAP onset $s_L$, $s_R$ & $-6.0$, $26.0\text{ bohr}$ & $-5.5$, $24.5\text{ bohr}$ & $-5.5$, $24.5\text{ bohr}$ \\
+CAP strengths $W_L$, $W_R$ & $0.015$, $0.004\text{ Ha}$ & $0.015$, $0.004\text{ Ha}$ & $0.015$, $0.004\text{ Ha}$ \\
+Wavepacket $s_0, \delta_s, E_0$ & $15.0, 0.46\text{ bohr}, 75\text{ meV}$ & $14.5, 0.46\text{ bohr}, 75\text{ meV}$ & $14.5, 0.46\text{ bohr}, 75\text{ meV}$ \\
+Energy grid $E_i$ & $[10, 220]\text{ meV}$ ($211$ pts) & $[15, 210]\text{ meV}$ ($196$ pts) & $[15, 210]\text{ meV}$ ($196$ pts) \\
+$\Delta t$, steps ($T_{\mathrm{tot}}$) & $15\text{ au}$, $18\,000$ ($6.53\text{ ps}$) & $18\text{ au}$, $8\,400$ ($3.66\text{ ps}$) & $18\text{ au}$, $6\,000$ ($2.61\text{ ps}$) \\
+$V_{\mathrm{exo}}, s_{\mathrm{step}}, g_{\mathrm{step}}$ & $0.22\text{ eV}, 0.0, 0.85$ & $0.20\text{ eV}, 0.0, 0.85$ & $0.20\text{ eV}, 0.0, 0.85$ \\
+$A_{\mathrm{in}}, s_{\mathrm{in}}, \sigma_{\mathrm{in}}$ & $0.128\text{ eV}, 0.45, 0.46$ & $0.125\text{ eV}, 0.45, 0.48$ & $0.125\text{ eV}, 0.45, 0.48$ \\
+$D_{\mathrm{w}}, s_{\mathrm{w}}, \sigma_{\mathrm{w}}$ & $0.115\text{ eV}, 2.75, 0.90$ & $0.105\text{ eV}, 2.75, 0.90$ & $0.105\text{ eV}, 2.75, 0.90$ \\
+$A_{\mathrm{out}}, s_{\mathrm{out}}, \sigma_{\mathrm{out}}$ & $0.026\text{ eV}, 5.15, 0.46$ & $0.022\text{ eV}, 5.10, 0.48$ & $0.022\text{ eV}, 5.10, 0.48$ \\
+Switching $s_{\mathrm{pol}}, g_{\mathrm{pol}}$ & $2.80, 0.70$ & $2.80, 0.70$ & $2.80, 0.70$ \\
+Phonon $\hbar\omega_k$ (meV) & $20.0$ & $20.0, 14.0$ & $20.0, 14.0, 11.0$ \\
+Barrier shift $\lambda_k$ & $1.00$ & $0.85, 0.30$ & $0.85, 0.30, 0.18$ \\
+Equil.\ shift $\Delta z_{k,\mathrm{eq}}$ (\AA) & $0.06$ (strong: $0.14$) & $0.050, 0.028$ & $0.050, 0.025, 0.015$ \\
+Force-const.\ red.\ $\eta_k$ & $0.18$ ($9.45\%$ freq.) & $0.16, 0.10$ ($8.35, 5.13\%$) & $0.16, 0.10, 0.06$ ($8.35, 5.13, 3.05\%$) \\
+Duschinsky $c_{ij}$ & --- & $c_{12}=0.16$ & $c_{12}=0.14, c_{13}=0.10, c_{23}=0.08$ \\
+$\max_s(\min_{\mathbf{z}}V_{\mathrm{PES}} - V_{\mathrm{path}})$ & $-21.8\text{ meV}$ ($s=0.05$) & $-17.0\text{ meV}$ ($s=0.05$) & $-17.6\text{ meV}$ ($s=0.05$) \\
+Reference & 2D FFT ($512\times 128$) & 3D FFT ($256\times 36\times 28$) & Large-basis QVC ($\Nst=433$) \\
+\end{tabular}
+\end{ruledtabular}
+}
+\end{table*}
+
+\section*{S2. Model~I Convergence Diagnostics and Energy-Resolved Unitarity Analysis}
+
+Figure~\ref{fig:s1_conv} displays the unfiltered energy-resolved unitarity residuals $|P^{\mathrm{diss}}(E_i)+P^{\mathrm{scat}}(E_i)-1|$ across propagation times for Models~I--III together with the $300\text{ K}$ thermal-cutoff versus basis-cutoff comparison. Table~\ref{tab:s_m1_conv} summarizes all Model~I spatial-grid, CAP, time-step, propagation-time, and local-adiabatic projection diagnostics. Relative to the peak incoming spectral amplitude $|\tilde{g}(-k_i)|^2$ at $75\text{ meV}$, the incident spectral weight is $0.032$ at $10\text{ meV}$, $0.073$ at $15\text{ meV}$, $0.135$ at $20\text{ meV}$, and $0.013$ at $220\text{ meV}$.
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.96\textwidth]{figures/figS1_convergence_diagnostics.pdf}
+    \caption{Energy-resolved convergence diagnostics. (a) Model~I unitarity residual $|P_{\mathrm{diss}}+P_{\mathrm{scat}}-1|$ for PD-TDWP ($\Nst=22$) at $T_{\mathrm{tot}}=3.27, 6.53, 9.80\text{ ps}$ alongside the rigid 1D baseline ($6.53\text{ ps}$); vertical dotted lines mark integer-phonon thresholds $E_i = n\hbar\omega_1$. (b) Unitarity residuals for Model~II (3D FFT reference at $3.66$ and $5.49\text{ ps}$) and Model~III ($\Nst=117$ at $2.61$ and $5.22\text{ ps}$). (c) Model~I $300\text{ K}$ Boltzmann average RMS error separating thermal initial-state truncation ($n_{0,\max}$, renormalized vs unrenormalized at $\Nst=34$) from propagation-basis truncation ($\Nst=22, 26$ vs $34$ at $n_0=0\text{--}8$).}
+    \label{fig:s1_conv}
+\end{figure*}
+
+\begin{table*}[t]
+\centering
+\caption{Model~I ($M=1$, $\Delta z_{\mathrm{eq}}=0.06\text{ \AA}$) grid, CAP, time-step, propagation-time, unitarity, and local-adiabatic projection diagnostics.}
+\label{tab:s_m1_conv}
+{\scriptsize
+\setlength{\tabcolsep}{1.5pt}
+\begin{ruledtabular}
+\begin{tabular}{@{}llccc@{}}
+Test & Comparison & RMS diff. & Max diff. & Diagnostic \\
+\hline
+Spatial grid ($6.53\text{ ps}$) & $N_s=512$ vs $768$ & $2.93\times 10^{-5}$ & $1.05\times 10^{-4}$ & Converged \\
+CAP box & Default vs $[-22,48]$ & $2.22\times 10^{-5}$ & $1.03\times 10^{-4}$ & $|U-1|(80)$: $2.73\text{ vs }2.74\%$ \\
+Time step ($\Nst=22$) & $\Delta t = 15$ vs $7.5\text{ au}$ & $1.82\times 10^{-5}$ & $9.48\times 10^{-5}$ & Converged \\
+2D $z_1$-grid ($0.06\text{ \AA}$) & $N_q=96$ vs $128$ & $1.51\times 10^{-13}$ & $2.14\times 10^{-13}$ & Machine precision \\
+2D $z_1$-grid ($0.14\text{ \AA}$) & $N_q=112$ vs $144$ & $8.97\times 10^{-14}$ & --- & Strong displ.\ ref. \\
+Rigid 1D ($6.53\text{ ps}$) & Shape res.\ $16, 35\text{ meV}$ & --- & --- & Rem.\ $4.1\times 10^{-5}$; med.\ $9.5\times 10^{-5}$ \\
+Time conv.\ ($\Nst=22$) & $6.53$ vs $9.80\text{ ps}$ & $3.99\times 10^{-3}$ & --- & $E_i\ge 60$: $2.70\times 10^{-3}$; rem.\ $0.31\%$ \\
+Hessian check & Full $s$-grid & --- & --- & $\min k_{\mathrm{eff}}/k_1 = 0.712$ (0 clip) \\
+Local-adb.\ sum & $\sum P_{\mathrm{adb}} - \sum P_{\mathrm{bare}}$ & --- & $1.34\times 10^{-14}$ & $\|\partial_s\mathbf{U}\|_F = 3.68\times 10^{-4}$ \\
+Local-adb.\ ch.\ $0\text{--}5$ & 2D num.\ vs harm. & --- & $1.69\times 10^{-14}$ & Plateau at $s_f=-4.5$ \\
+Local-adb.\ ch.\ $0\text{--}5$ & GH ($\Nst=22/24$) vs 2D & $4.38/0.77\times 10^{-4}$ & $6.88/1.41\times 10^{-3}$ & Converges with $\Nst$ \\
+\end{tabular}
+\end{ruledtabular}
+}
+\end{table*}
+
+\section*{S3. Strong-Displacement Local Vibrational Eigenstate Overlap Analysis}
+
+To clarify why the static midpoint-shifted basis accelerates convergence beyond an idealized equal-curvature Poisson estimate when $\Delta z_{\mathrm{eq}} = 0.14\text{ \AA}$ and $\eta = 0.18$ ($S=9.15$), Table~\ref{tab:s_pol_ov} lists the missing probability weights $1 - \sum_{n=0}^{\Nst-1}|\langle \tilde{n}|\chi_\alpha(s)\rangle|^2$ of exact numerical 1D local vibrational eigenstates $|\chi_\alpha(s)\rangle$ ($\alpha = 0, 1, 2$, computed on a $256$-point Fourier grid over $|z_1|\le 1.40\text{ bohr}$) at the product plateau ($s_f = -4.5\text{ bohr}$) and inner barrier ($s = 0.45\text{ bohr}$).
+
+\begin{table*}[t]
+\centering
+\caption{Missing overlap weights $1 - \sum_{n=0}^{\Nst-1}|\langle\tilde{n}|\chi_\alpha(s)\rangle|^2$ for strong lattice displacement ($\Delta z_{\mathrm{eq}} = 0.14\text{ \AA}$, $\eta = 0.18$, $S = 9.15$) in the bare $Q=0$ basis versus the static midpoint-shifted basis ($Q_{\mathrm{mid}} = Q_{\mathrm{eq}}/2$).}
+\label{tab:s_pol_ov}
+{\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{ruledtabular}
+\begin{tabular}{@{}llcccccc@{}}
+Location ($\hbar\omega_{\mathrm{loc}}$, $\langle z_1\rangle_0$) & State & \multicolumn{2}{c}{$\Nst=12$} & \multicolumn{2}{c}{$\Nst=16$} & \multicolumn{2}{c}{$\Nst=24$} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}
+ & & Bare & Midpoint & Bare & Midpoint & Bare & Midpoint \\
+\hline
+Ideal equal-curvature Poisson & $|0_{\mathrm{disp}}\rangle$ & $2.11\times 10^{-1}$ & $5.25\times 10^{-6}$ & $2.50\times 10^{-2}$ & $3.13\times 10^{-9}$ & $3.15\times 10^{-5}$ & $<10^{-15}$ \\
+\hline
+Product plateau ($s=-4.5\text{ bohr}$) & $|\chi_0\rangle$ & $2.21\times 10^{-1}$ & $2.50\times 10^{-5}$ & $3.16\times 10^{-2}$ & $6.33\times 10^{-8}$ & $8.92\times 10^{-5}$ & $8.18\times 10^{-14}$ \\
+($18.11\text{ meV}$, $0.140\text{ \AA}$) & $|\chi_1\rangle$ & $4.95\times 10^{-1}$ & $7.52\times 10^{-4}$ & $1.93\times 10^{-1}$ & $3.34\times 10^{-6}$ & $1.89\times 10^{-3}$ & $8.94\times 10^{-12}$ \\
+ & $|\chi_2\rangle$ & $4.51\times 10^{-1}$ & $9.03\times 10^{-3}$ & $3.92\times 10^{-1}$ & $7.59\times 10^{-5}$ & $1.64\times 10^{-2}$ & $4.52\times 10^{-10}$ \\
+\hline
+Inner barrier ($s=0.45\text{ bohr}$) & $|\chi_0\rangle$ & $4.02\times 10^{-1}$ & $3.80\times 10^{-4}$ & $9.74\times 10^{-2}$ & $2.63\times 10^{-6}$ & $8.89\times 10^{-4}$ & $2.02\times 10^{-11}$ \\
+($17.54\text{ meV}$, $0.152\text{ \AA}$) & $|\chi_1\rangle$ & $5.29\times 10^{-1}$ & $7.07\times 10^{-3}$ & $3.55\times 10^{-1}$ & $8.98\times 10^{-5}$ & $1.25\times 10^{-2}$ & $1.53\times 10^{-9}$ \\
+ & $|\chi_2\rangle$ & $5.09\times 10^{-1}$ & $5.10\times 10^{-2}$ & $4.33\times 10^{-1}$ & $1.30\times 10^{-3}$ & $7.03\times 10^{-2}$ & $5.28\times 10^{-8}$ \\
+\end{tabular}
+\end{ruledtabular}
+}
+\end{table*}
+
+\section*{S4. Finite-Temperature Convergence ($T_s = 300\text{ K}$, $n_0 = 0\text{--}8$)}
+
+Table~\ref{tab:s_ft} separates the thermal initial-state cutoff error (evaluated at fixed converged $\Nst=34$ relative to the renormalized $n_0=0\text{--}8$ sum covering $99.91\%$ of $Z_{\mathrm{ph}}$) from the propagation-basis convergence error across $\Nst = 22, 26, 30$ versus $34$ for each initial state $n_0 = 0\text{--}8$.
+
+\begin{table*}[t]
+\centering
+\caption{Model~I finite-temperature ($T_s = 300\text{ K}$, $T_{\mathrm{tot}}=6.53\text{ ps}$) convergence separating thermal initial-state truncation (top, at $\Nst=34$) and propagation-basis truncation (bottom, relative to $\Nst=34$).}
+\label{tab:s_ft}
+{\scriptsize
+\setlength{\tabcolsep}{3.0pt}
+\begin{ruledtabular}
+\begin{tabular}{@{}lcccc@{}}
+\multicolumn{5}{l}{\textbf{(a) Thermal initial-state cutoff error at $\Nst=34$ (vs renormalized $n_0=0\text{--}8$)}} \\
+Thermal subset & Exact $Z_{\mathrm{ph}}$ coverage & Renorm.\ RMS & Renorm.\ Max & Unrenorm.\ RMS \\
+\hline
+$n_0=0\text{--}3$ & $95.47\%$ & $6.06\times 10^{-3}$ & $2.37\times 10^{-2}$ & $3.67\times 10^{-2}$ \\
+$n_0=0\text{--}4$ & $97.91\%$ & $2.97\times 10^{-3}$ & $1.18\times 10^{-2}$ & $1.71\times 10^{-2}$ \\
+$n_0=0\text{--}5$ & $99.04\%$ & $1.37\times 10^{-3}$ & $5.26\times 10^{-3}$ & $7.93\times 10^{-3}$ \\
+$n_0=0\text{--}6$ & $99.56\%$ & $5.69\times 10^{-4}$ & $2.05\times 10^{-3}$ & $3.66\times 10^{-3}$ \\
+$n_0=0\text{--}7$ & $99.80\%$ & $1.83\times 10^{-4}$ & $6.16\times 10^{-4}$ & $1.67\times 10^{-3}$ \\
+$n_0=0\text{--}8$ & $99.91\%$ & $0$ (ref.) & $0$ (ref.) & $7.60\times 10^{-4}$ \\
+\hline
+\multicolumn{5}{l}{\textbf{(b) Propagation-basis RMS error vs $\Nst=34$ (for individual $n_0$ and $n_0=0\text{--}8$ average)}} \\
+Initial state (exact weight) & $\Nst=22$ & $\Nst=26$ & $\Nst=30$ & \\
+\hline
+$n_0=0$ ($53.87\%$) & $1.24\times 10^{-4}$ & $3.90\times 10^{-7}$ & $7.47\times 10^{-10}$ & \\
+$n_0=2$ ($11.46\%$) & $2.44\times 10^{-3}$ & $8.28\times 10^{-5}$ & $4.45\times 10^{-7}$ & \\
+$n_0=4$ ($2.44\%$)  & $5.84\times 10^{-3}$ & $7.06\times 10^{-4}$ & $1.90\times 10^{-5}$ & \\
+$n_0=6$ ($0.52\%$)  & $2.04\times 10^{-2}$ & $2.81\times 10^{-3}$ & $1.73\times 10^{-4}$ & \\
+$n_0=8$ ($0.11\%$)  & $5.30\times 10^{-2}$ & $1.26\times 10^{-2}$ & $8.29\times 10^{-4}$ & \\
+\hline
+$300\text{ K}$ Boltzmann avg.\ ($n_0=0\text{--}8$) & $6.40\times 10^{-4}$ & $5.28\times 10^{-5}$ & $1.72\times 10^{-6}$ & \\
+\end{tabular}
+\end{ruledtabular}
+}
+\end{table*}
+
+\section*{S5. Model~II Basis Sweeps and Model~III 3D Quadrature Matrix Audit}
+
+For Model~II, time-step halving ($\Delta t = 18 \to 9\text{ au}$ at $3.66\text{ ps}$) gives $\mathrm{RMS} = 1.15\times 10^{-5}$, 3D grid refinement ($28\times 22 \to 36\times 28$) gives $\mathrm{RMS} = 7.15\times 10^{-4}$, and extending $T_{\mathrm{tot}}$ from $3.66$ to $5.49\text{ ps}$ lowers remaining norm from $2.36\%$ to $1.61\%$ (median $|U-1|$ from $8.21\times 10^{-4}$ to $2.96\times 10^{-4}$) with $\mathrm{RMS}(3.66\text{ vs }5.49\text{ ps}) = 2.21\times 10^{-3}$ overall ($1.05\times 10^{-3}$ for $E_i \ge 60\text{ meV}$). Table~\ref{tab:s_m2_and_gh} lists both the complete Model~II basis and weight-sensitivity sweeps (including anisotropic direct products) and the independent 3D Gauss--Hermite quadrature audit of Model~III's QVC/LVC potential matrices on the $N_{\mathrm{eff}}=6$ ($\Nst=24$) subspace.
+
+\begin{table*}[t]
+\centering
+\caption{(a) Complete Model~II ($M=2$, $T_{\mathrm{tot}}=3.66\text{ ps}$) basis-truncation and weight-sensitivity sweep vs the $256\times 36\times 28$ 3D FFT grid reference. (b) Independent 3D Gauss--Hermite quadrature ($18\times 12\times 10$ nodes) audit of Model~III nonlinear PES Eq.~(38) vs QVC and LVC matrices ($\Nst=24$).}
+\label{tab:s_m2_and_gh}
+{\scriptsize
+\setlength{\tabcolsep}{1.8pt}
+\begin{ruledtabular}
+\begin{tabular}{@{}llrrcc@{}}
+\multicolumn{6}{l}{\textbf{(a) Model~II basis and weight-sensitivity sweep ($T_{\mathrm{tot}}=3.66\text{ ps}$)}} \\
+Scheme & Config.\ / Weights & $\Nst$ & Time (s) & $\mathrm{RMS}|\Delta P|$ & $\max|\Delta P|$ \\
+\hline
+$M=1$ only & $(12, 0)$ & 13 & 22.9 & $1.34\times 10^{-2}$ & $4.77\times 10^{-2}$ \\
+Direct (reg.) & $4\times 4$ / $6\times 5$ & 25 / 42 & 32.3 / 26.7 & $1.77 / 1.63\times 10^{-2}$ & $7.79 / 7.87\times 10^{-2}$ \\
+Direct (reg.) & $8\times 6$ / $10\times 8$ & 63 / 99 & 33.0 / 51.9 & $1.39 / 0.66\times 10^{-2}$ & $9.32 / 3.72\times 10^{-2}$ \\
+Direct (aniso.) & $10\times 4$ / $12\times 4$ & 55 / 65 & 20.0 / 22.4 & $6.67 / 2.49\times 10^{-3}$ & $3.74 / 1.40\times 10^{-2}$ \\
+Direct (aniso.) & $12\times 5$ / $12\times 6$ & 78 / 91 & 26.4 / 31.9 & $2.45 / 2.45\times 10^{-3}$ & $1.39 / 1.40\times 10^{-2}$ \\
+Simplex & $\Nmax=5$ / $7$ & 21 / 36 & 26.7 / 17.3 & $1.62 / 1.88\times 10^{-2}$ & $7.01 / 8.40\times 10^{-2}$ \\
+Simplex & $\Nmax=9$ / $11$ & 55 / 78 & 24.8 / 33.3 & $8.39 / 4.46\times 10^{-3}$ & $6.32 / 2.09\times 10^{-2}$ \\
+Hier.\ ($w_2=1.8$) & $N_{\mathrm{eff}}=6$ / $8$ & 16 / 25 & 13.9 / 17.7 & $1.72 / 1.37\times 10^{-2}$ & $8.04 / 8.10\times 10^{-2}$ \\
+Hier.\ ($w_2=1.8$) & $N_{\mathrm{eff}}=10$ / $12$ & 37 / 51 & 17.1 / 22.7 & $7.79 / 3.58\times 10^{-3}$ & $4.20 / 1.85\times 10^{-2}$ \\
+Weight sens. & $w_2=0.70$ (energy) & 51 & 19.9 & $1.86\times 10^{-2}$ & $8.21\times 10^{-2}$ \\
+Weight sens. & $w_2=1.4$ / $2.2$ / $2.6$ & 50 / 49 / 49 & 20.0 / 19.7 / 19.5 & $7.23 / 2.96 / 1.88\times 10^{-3}$ & $4.12 / 1.80 / 0.89\times 10^{-2}$ \\
+\hline
+\multicolumn{6}{l}{\textbf{(b) Model~III 3D Gauss--Hermite quadrature audit vs QVC/LVC ($\Nst=24$, meV)}} \\
+$s$ (bohr) & Physical region & $\max|\Delta C_{\mathrm{QVC}}|$ & $\mathrm{RMS}|\Delta C_{\mathrm{QVC}}|$ & $\max|\Delta E_{0\text{--}5}^{\mathrm{QVC}}|$ & $\max|\Delta E_{0\text{--}5}^{\mathrm{LVC}}|$ \\
+\hline
+$+5.00$ & Entrance barrier & $2.1\times 10^{-6}$ & $3.3\times 10^{-7}$ & $2.1\times 10^{-7}$ & $0.128$ \\
+$+2.75$ & Precursor well & $4.7\times 10^{-4}$ & $5.4\times 10^{-5}$ & $2.1\times 10^{-4}$ & $2.005$ \\
+$+0.90$ & Inner-barrier flank & $0.558$ & $0.062$ & $0.283$ & $4.426$ \\
+$+0.45$ & Inner-barrier crest & $0.151$ & $0.013$ & $0.058$ & $6.538$ \\
+$-4.00$ & Product plateau ($s_f$) & $2.0\times 10^{-5}$ & $3.3\times 10^{-6}$ & $2.2\times 10^{-5}$ & $5.363$ \\
+\end{tabular}
+\end{ruledtabular}
+}
+\end{table*}
+
+\section*{S6. Complete Model~III Basis, Mode-Omission, and Weight-Sensitivity Sweeps}
+
+In Model~III ($T_{\mathrm{tot}} = 2.61\text{ ps}$, $\Delta t = 18\text{ au}$), time-step halving ($\Delta t = 18 \to 9\text{ au}$) gives $\mathrm{RMS} = 2.40\times 10^{-5}$, Taylor order $K=5$ vs $7$ gives $\mathrm{RMS} = 6.90\times 10^{-10}$, and extending propagation from $2.61$ to $3.92$ and $5.22\text{ ps}$ ($\Nst=117$) reduces remaining norm from $3.91\%$ to $1.70\%$ and $1.21\%$ (median $|U-1|$ from $1.63\times 10^{-3}$ to $6.88\times 10^{-4}$ and $5.64\times 10^{-4}$), with $\mathrm{RMS}(2.61\text{ vs }5.22\text{ ps}) = 3.73\times 10^{-3}$ overall ($1.11\times 10^{-3}$ for $E_i \ge 60\text{ meV}$). Table~\ref{tab:s_m3} reports the complete single-threaded Model~III basis sweep relative to the unconstrained $N_{\mathrm{eff}}=20$ ($\Nst=433$) large-basis QVC reference ($\mathrm{RMS}$ vs $N_{\mathrm{eff}}=18$, $\Nst=328$ is $1.16\times 10^{-4}$, max $5.21\times 10^{-4}$). Note that in an earlier development run using explicit caps $(18, 9, 6)$ at $N_{\mathrm{eff}}=18$, two states---$(0, 10, 0)$ and $(0, 0, 7)$---were excluded ($326$ vs $328$ states); direct comparison confirms their impact on $\Pdiss$ is $\mathrm{RMS} = 8.96\times 10^{-7}$.
+
+\begin{table*}[t]
+\centering
+\caption{Complete Model~III ($M=3$, $T_{\mathrm{tot}}=2.61\text{ ps}$, single-threaded) basis-truncation, mode-omission, and weight-sensitivity sweep vs the unconstrained $N_{\mathrm{eff}}=20$ ($\Nst=433$) large-basis QVC reference.}
+\label{tab:s_m3}
+{\scriptsize
+\setlength{\tabcolsep}{2.0pt}
+\begin{ruledtabular}
+\begin{tabular}{@{}llrrcc@{}}
+Scheme & Config.\ / Weights & $\Nst$ & Time (s) & $\mathrm{RMS}|\Delta P|$ & $\max|\Delta P|$ \\
+\hline
+$M=1$ only & $(14,0,0)$ & 15 & 6.3 & $1.26\times 10^{-2}$ & $5.10\times 10^{-2}$ \\
+$M=2$ ($n_3=0$) & $N_{\mathrm{eff}}=14$ / $16$ & 67 / 85 & 25.6 / 32.4 & $2.76 / 2.51\times 10^{-3}$ & $1.20 / 1.15\times 10^{-2}$ \\
+$M=2$ ($n_3=0$) & $N_{\mathrm{eff}}=18$ / $20$ & 106 / 129 & 40.2 / 49.2 & $2.50 / 2.49\times 10^{-3}$ & $1.15 / 1.15\times 10^{-2}$ \\
+\hline
+Direct (reg.) & $4\times 3\times 2$ / $6\times 4\times 3$ & 60 / 140 & 22.9 / 58.1 & $1.70 / 1.54\times 10^{-2}$ & $7.76 / 8.07\times 10^{-2}$ \\
+Direct (reg.) & $8\times 5\times 3$ / $10\times 5\times 4$ & 216 / 330 & 95.8 / 112.6 & $1.31 / 0.56\times 10^{-2}$ & $8.30 / 3.51\times 10^{-2}$ \\
+Direct (aniso.) & $10\times 4\times 2$ / $12\times 4\times 2$ & 165 / 195 & 71.4 / 83.8 & $5.63 / 2.08\times 10^{-3}$ & $3.52 / 1.31\times 10^{-2}$ \\
+Direct (aniso.) & $12\times 5\times 3$ / $14\times 5\times 3$ & 312 / 360 & 100.1 / 120.8 & $2.07 / 0.62\times 10^{-3}$ & $1.31 / 0.34\times 10^{-2}$ \\
+\hline
+Simplex & $\Nmax=5$ / $7$ & 56 / 120 & 22.5 / 48.7 & $1.60 / 1.80\times 10^{-2}$ & $7.21 / 8.00\times 10^{-2}$ \\
+Simplex & $\Nmax=9$ / $11$ & 220 / 364 & 91.5 / 152.0 & $9.23 / 4.32\times 10^{-3}$ & $6.63 / 2.19\times 10^{-2}$ \\
+\hline
+Hier.\ $(1, 1.8, 2.5)$ & $N_{\mathrm{eff}}=6$ / $8$ / $10$ & 24 / 45 / 76 & 8.0 / 17.8 / 30.2 & $1.65 / 1.18 / 0.72\times 10^{-2}$ & $7.37 / 6.02 / 3.90\times 10^{-2}$ \\
+Hier.\ $(1, 1.8, 2.5)$ & $N_{\mathrm{eff}}=12$ / $14$ / $16$ & 117 / 172 / 241 & 46.3 / 70.5 / 78.3 & $3.36 / 1.15 / 0.42\times 10^{-3}$ & $1.81 / 0.75 / 0.19\times 10^{-2}$ \\
+Hier.\ $(1, 1.8, 2.5)$ & $N_{\mathrm{eff}}=18$ (vs $20$) & 328 & --- & $1.16\times 10^{-4}$ & $5.21\times 10^{-4}$ \\
+\hline
+Weight sens. & $(1, 0.70, 0.55)$ energy & 135 & 54.0 & $1.58\times 10^{-2}$ & $7.25\times 10^{-2}$ \\
+Weight sens. & $(1, 1.5, 2.0)$, $N_{\mathrm{eff}}=10.6$ & 120 & 47.4 & $6.47\times 10^{-3}$ & $3.83\times 10^{-2}$ \\
+Weight sens. & $(1, 2.0, 3.0)$, $N_{\mathrm{eff}}=13.0$ & 123 & 48.3 & $1.88\times 10^{-3}$ & $8.15\times 10^{-3}$ \\
+Weight sens. & $(1, 1.5, 2.0)$, $N_{\mathrm{eff}}=12.3$ & 169 & 68.0 & $3.11\times 10^{-3}$ & $1.69\times 10^{-2}$ \\
+Weight sens. & $(1, 2.0, 3.0)$, $N_{\mathrm{eff}}=15.2$ & 174 & 69.7 & $6.39\times 10^{-4}$ & $3.49\times 10^{-3}$ \\
+\end{tabular}
+\end{ruledtabular}
+}
+\end{table*}
+
+\section*{S7. Single-Threaded Performance Protocol, Memory Decomposition, and Code Availability}
+
+All Python verification scripts, raw benchmark datasets (JSON/NPZ), execution logs, environment specifications, and figure-generation scripts are openly available at \url{https://github.com/njuchenjun/pd-tdwp}.
+
+All timing benchmarks were executed on an idle Apple M3 Max workstation (14 logical cores, 36~GB unified RAM, macOS 26.7.3 arm64) using Python 3.13.9, NumPy 2.3.5, SciPy 1.16.3, and OpenBLAS 0.3.30 (\texttt{USE\_OPENMP=0}, ARM64 NEON) in IEEE-754 FP64, with threading explicitly pinned to one core (\texttt{OPENBLAS\_NUM\_THREADS=1}, \texttt{OMP\_NUM\_THREADS=1}, \texttt{VECLIB\_MAXIMUM\_THREADS=1}) to guarantee a fair apples-to-apples comparison between BLAS dense matrix multiplication and single-threaded SciPy CSR sparse matrix-vector multiplication. Each configuration received a 100-step untimed warm-up followed by $N_{\mathrm{rep}} = 3$ repeated timed trials of $1\,000$ propagation steps (recording setup time and propagation time separately and scaling to $6\,000$ steps as $t_{\mathrm{setup}} + 6\,t_{1\mathrm{k}}$, directly verified against full $6\,000$-step runs at $\Nst=117$ [$50.6\text{ vs }50.0\text{ s}$ for MF; $38.5\text{ vs }38.9\text{ s}$ for $\mathbf{U}_{\mathrm{ri}}$] and $\Nst=220$ [$94.0\text{ vs }93.9\text{ s}$ for MF; $126.3\text{ vs }127.2\text{ s}$ for $\mathbf{U}_{\mathrm{ri}}$]). Table~\ref{tab:s_mem} gives the complete memory breakdown---separating grid-dependent scalar fields, grid-independent CSR stencils, wavepacket storage, temporary propagation work buffers, and Python \texttt{tracemalloc} peak memory---together with both stacked (\texttt{MF\_stack}) and low-buffer looped (\texttt{MF\_loop9}) matrix-free implementations.
+
+\begin{table*}[t]
+\centering
+\caption{Complete memory decomposition (KB or MB) and setup/propagation timing breakdown on Model~III ($N_s=256$, FP64, 1 CPU thread, $N_{\mathrm{rep}}=3$).}
+\label{tab:s_mem}
+{\scriptsize
+\setlength{\tabcolsep}{1.5pt}
+\begin{ruledtabular}
+\begin{tabular}{@{}rrrrrrrrrr@{}}
+$\Nst$ & \multicolumn{4}{c}{Matrix-free (KB)} & \multicolumn{2}{c}{Peak traced (MB)} & \multicolumn{2}{c}{Setup (s)} & \texttt{loop9} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
+ & Scal. & Sten. & $\boldsymbol{\psi}$ & Temp (\texttt{st}/\texttt{lp}) & \texttt{MF} (\texttt{st}/\texttt{lp}) & Dense ($\mathbf{U}_{\mathrm{ri}}$/$\mathbf{P}_{1/2}$) & \texttt{MF} & Dense ($\mathbf{U}_{\mathrm{ri}}$/$\mathbf{P}_{1/2}$) & 6k (s) \\
+\hline
+24 & 20.0 & 4.1 & 96 & 1\,152 / 480 & 2.51 / 1.19 & 3.49 / 8.06 & 0.009 & 0.017 / 0.018 & $27.5 \pm 0.9$ \\
+45 & 20.0 & 8.8 & 180 & 2\,160 / 900 & 4.61 / 2.09 & 12.01 / 28.01 & 0.011 & 0.044 / 0.052 & $30.1 \pm 1.5$ \\
+76 & 20.0 & 16.3 & 304 & 3\,648 / 1\,520 & 7.72 / 3.38 & 33.99 / 79.51 & 0.014 & 0.086 / 0.114 & $37.0 \pm 1.6$ \\
+117 & 20.0 & 26.9 & 468 & 5\,616 / 2\,340 & 11.83 / 5.07 & 80.49 / 188.01 & 0.018 & 0.211 / 0.302 & $49.7 \pm 0.8$ \\
+220 & 20.0 & 57.3 & 880 & 10\,560 / 4\,400 & 22.16 / 9.35 & 284.43 / 663.48 & 0.028 & 0.785 / 1.329 & $82.8 \pm 3.1$ \\
+328 & 20.0 & 85.8 & 1\,312 & 15\,744 / 6\,560 & 32.99 / 13.82 & 632.15 / 1\,473.75 & 0.040 & 1.979 / 3.726 & $116.0 \pm 0.5$ \\
+\end{tabular}
+\end{ruledtabular}
+}
+\end{table*}
+
+\end{document}

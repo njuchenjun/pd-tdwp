@@ -1,0 +1,586 @@
+\documentclass[aip,jcp,reprint,amsmath,amssymb,superscriptaddress,floatfix]{revtex4-1}
+
+\usepackage{graphicx}
+\usepackage{bm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+
+% Mathematical macros
+\newcommand{\dd}{\mathrm{d}}
+\newcommand{\ii}{\mathrm{i}}
+\newcommand{\ee}{\mathrm{e}}
+\newcommand{\bn}{\mathbf{n}}
+\newcommand{\bmvec}{\mathbf{m}}
+\newcommand{\bQ}{\mathbf{Q}}
+\newcommand{\bz}{\mathbf{z}}
+\newcommand{\hatH}{\hat{H}}
+\newcommand{\hatT}{\hat{T}}
+\newcommand{\hatI}{\hat{I}}
+\newcommand{\hatP}{\hat{P}}
+\newcommand{\hata}{\hat{a}}
+\newcommand{\hatad}{\hat{a}^{\dagger}}
+\newcommand{\dVcoup}{\Delta V_{\mathrm{coup}}}
+\newcommand{\Vsurf}{V_{\mathrm{surf}}}
+\newcommand{\Hph}{\hat{H}_{\mathrm{ph}}}
+\newcommand{\Ereorg}{E_{\mathrm{reorg}}}
+\newcommand{\Pdiss}{P^{\mathrm{diss}}}
+\newcommand{\Pscat}{P^{\mathrm{scat}}}
+\newcommand{\Nst}{N_{\mathrm{st}}}
+\newcommand{\Nmax}{N_{\max}}
+
+\begin{document}
+
+\title{A Time-Dependent Wavepacket Framework for Molecule--Surface Reactive Scattering with Quantized Lattice Motion}
+
+\author{Jun Chen}
+\email{chenjun@fjirsm.ac.cn}
+\affiliation{State Key Laboratory of Structural Chemistry, Fujian Institute of Research on the Structure of Matter, Chinese Academy of Sciences, Fuzhou 350002, China}
+\affiliation{Fujian Provincial Key Laboratory of Theoretical and Computational Chemistry, Xiamen 361005, China}
+
+\date{\today}
+
+\begin{abstract}
+Incorporating quantized surface lattice motion into multidimensional time-dependent wavepacket (TDWP) calculations of molecule--surface reactive scattering is essential for describing precursor resonances, quantized energy exchange, and surface-temperature effects, yet adding multiple explicit lattice coordinates incurs rapid basis growth. We develop and systematically assess a phonon-diabatic time-dependent wavepacket (PD-TDWP) framework for reactive scattering on flexible surfaces. Expanding the wavepacket in a molecule-coordinate-independent surface vibrational eigenbasis keeps the molecular kinetic-energy operator diagonal in the phonon-channel indices for direct reuse of rigid-surface TDWP solvers, while a double-difference potential decomposition prevents surface-energy double counting and ensures asymptotic decoupling. The coupled-channel representation is combined with physically motivated basis truncation, derivative-based quadratic vibrational coupling (QVC), a static midpoint-shifted basis, and matrix-free polynomial propagation to control the cost of multimode excitation and strong surface relaxation. Benchmarks agree closely with two- and three-dimensional FFT grid-based references (single-mode dissociation RMS error $1.2\times 10^{-4}$ at $\Nst=22$), and the midpoint basis lowers maximum error from $0.176$ to $1.3\times 10^{-4}$ at $\Nst=24$ for strong lattice displacement ($\Delta z_{\mathrm{eq}}=0.14\text{ \AA}$). In a three-mode Duschinsky-coupled benchmark assessed against a large-basis QVC reference, anisotropic truncation reduces basis size relative to direct-product and simplex schemes, while single-threaded matrix-free propagation reduces operator storage by up to three orders of magnitude and surpasses optimized dense pre-diagonalization above $\Nst\approx 150$.
+\end{abstract}
+
+\maketitle
+
+% ===========================================================================
+\section{Introduction}
+\label{sec:intro}
+% ===========================================================================
+
+Quantum state-resolved reactive scattering of small molecules at metal and alloy surfaces provides a stringent probe of elementary gas--surface reaction mechanisms, tunneling, stereodynamics, and precursor-mediated resonances.\cite{KroesDiaz2016,JiangGuo2016CSR} Over the past three decades, time-dependent wavepacket (TDWP) calculations on rigid four-dimensional (4D, fixed impact site)\cite{DaiZhang1995} and six-dimensional (6D, full molecular)\cite{Kroes1997,Liu2013JCP,JiangGuo2014PCCP,Liu2017JCP,Liu2018JCP,LiuChen2018JCP} adiabatic potential energy surfaces (PESs) have yielded quantitative insight into dissociative chemisorption on close-packed metals, and have recently been applied to ligand effects, charge-transfer-driven corrugation, and rovibrational state selectivity on bimetallic and single-atom alloy (SAA) surfaces.\cite{Liu2022JCP,Liu2023JPCL,Liu2024JCP_H2,Liu2024JCP_HCl,MengHuangLiu2025JCP,LiuMeng2026ChemSci,HuangLiu2026JCP} Meanwhile, molecular dynamics simulations using moving-surface machine-learning potentials on transition-metal interfaces---such as $\mathrm{CO}$ on $\mathrm{Ru(0001)}$ and $\mathrm{Pt(111)}$\cite{Chen2022CCL,WeiChen2025JCP,ZhaoChen2026JCC,HeChen2026JACSAu} and $\mathrm{H_2}$ activation and spillover on $\mathrm{Pt_1}$-doped near-surface alloys\cite{Hannagan2020,TanChenLin2024ACSCat,LinChenLin2025WIREs,LinChenLin2026ACSCat}---indicate that adsorbate binding enhances local substrate atomic fluctuations and induces measurable surface-atom relaxation, altering adsorption free-energy barriers and coverage-dependent landscapes relative to static-lattice descriptions. On stepped metals and SAAs, active surface atoms often support low-frequency local vibrational modes ($\hbar\omega \sim 10\text{--}30\text{ meV}$) and undergo substantial adsorption-induced displacements whose energy scales overlap low-energy precursor resonances and thermal excitations at $T_s \approx 100\text{--}300\text{ K}$. Under these conditions, a quantum mechanical treatment of lattice motion is needed to capture molecular trapping and precursor resonances, quantized molecule--lattice energy exchange, reaction-induced surface relaxation, and surface-temperature-dependent reactivity.
+
+Several theoretical approaches have been developed to include lattice motion in gas--surface quantum dynamics.\cite{MengChen2022PCCP} Surface-oscillator models introduced by Hand and Harris,\cite{HandHarris1990} Luntz and Harris,\cite{LuntzHarris1991} and Nave, Tiwari, and Jackson,\cite{NaveJackson2007,NaveJackson2009,TiwariNaveJackson2010} together with reaction-path Hamiltonian (RPH) formulations,\cite{JacksonNave2013JCP,JacksonNattinoKroes2014JCP} couple molecular coordinates to representative lattice oscillators through sudden, vibrationally adiabatic, mixed quantum--classical, or explicit $(d+1)$D wavepacket propagation, capturing primary single-atom recoil and lattice-puckering effects. Extending explicit grid-based $(d+M)$D TDWP to multiple lattice modes ($M \ge 3$), however, leads to exponential growth of the direct-product lattice basis $(N_{\max}+1)^M$. Tensor-contraction methods such as multiconfiguration time-dependent Hartree (MCTDH) and multilayer MCTDH\cite{MeyerMCTDH1990,BeckMCTDH2000,WangThoss2003} handle high-dimensional quantum dynamics effectively, including atom--surface sticking with explicit phonon baths,\cite{BonfantiJackson2015JCP1,BonfantiJackson2015JCP2} although representing strongly corrugated reactive machine-learning PESs---including high-dimensional neural-network potentials,\cite{BehlerParrinello2007,Shakouri2017JPCL} permutation- and fundamental-invariant neural networks,\cite{ShenChen2015JCP,ShaoChen2016JCP,ZhouChen2017PCCP} and embedded atom neural networks (EANN)\cite{ZhangHuJiang2019}---in compact sum-of-products forms and converging long-lived entangled resonances can add considerable computational overhead. Bath-reduction techniques such as effective-mode transformations\cite{Cederbaum2005} and orthogonal chain mappings\cite{ChinTEDOPA2010} compress extended phonon continua into few-mode representations, while trajectory-based nonadiabatic, phase-space mapping, and open-quantum-system methods\cite{ShenviRoyTully2009,LiuHeWu2021ACR,WuLiu2025JCTC,ZhangLiuChen2025JCTC} scale favorably to large condensed-phase environments but are complementary to wavepacket methods when coherent tunneling, zero-point energy preservation, and narrow state-resolved scattering resonances are of primary interest. Incorporating multiple quantized surface vibrational modes directly into existing multidimensional molecular TDWP solvers, while preserving phonon-state-resolved scattering observables and manageable memory and runtime scaling, therefore remains an important methodological goal.
+
+Building on coupled-channel vibronic representations,\cite{KoppelDomckeCederbaum1984} we formulate and systematically assess a \emph{phonon-diabatic time-dependent wavepacket} (PD-TDWP) framework for reactive molecule--surface scattering with quantized lattice motion. In this representation, the $d$-dimensional molecular coordinates $q$ (such as fixed-site 4D coordinates $(Z,R,\theta,\phi)$ or full 6D coordinates) are retained exactly as in conventional TDWP calculations, whereas the lattice motion is expanded in a $q$-independent orthonormal basis of surface vibrational eigenstates $|\bn(\bQ)\rangle$ restricted to a compact Fock subspace $\mathcal{I}$. Because the vibrational basis does not depend on $q$, the molecular kinetic-energy operator $\hatT_d(q)$ remains diagonal in the phonon-channel indices without derivative couplings, allowing existing rigid-surface TDWP kinetic propagators to be reused directly while casting all molecule--lattice interactions into a multi-state diabatic potential matrix. A double-difference potential decomposition separates the rigid-surface reference potential from the bare lattice Hamiltonian without double counting, guarantees gas-phase asymptotic decoupling, and accommodates hybrid combinations of rigid-surface and moving-surface machine-learning PESs.
+
+The individual mathematical elements used in this framework---vibrational coupled-channel expansions, Fock-space truncation, linear and quadratic vibrational coupling (LVC/QVC), displaced oscillator bases, and short-step polynomial propagation---each have mature foundations in molecular quantum dynamics. The contribution of the present work lies in organizing, adapting, and numerically verifying these components as a unified computational framework tailored to the specific bottlenecks of flexible-surface reactive scattering. Relative to single-mode surface-oscillator models, where PD-TDWP is mathematically equivalent to a $(d+1)$D Gauss--Hermite discrete variable representation (DVR) grid, the coupled-channel formulation enables anisotropic multi-mode Fock compression for $M \ge 2$, accommodates strong adsorption-induced surface displacements through a coordinate-independent static midpoint-shifted basis without reintroducing kinetic derivative coupling, replaces quadratic $\mathcal{O}(\Nst^2)$ potential-operator storage with matrix-free propagation from $\mathcal{O}(M^2)$ grid-dependent QVC scalar fields, and supports phonon-state-resolved reactive and inelastic flux extraction alongside converged finite-temperature Boltzmann averaging.
+
+This study focuses on the unitary few-mode Hermitian formulation, algorithmic design, and proof-of-principle numerical assessment on reduced-dimensional one-, two-, and three-mode reactive scattering models, complemented by single-threaded timing and memory benchmarks and analytical memory estimates for 4D surface scattering grids. Direct application to \emph{ab initio}-validated full-dimensional moving-surface machine-learning PESs and open-system extensions incorporating irreversible bulk-phonon dissipation lie outside the present scope and constitute subsequent stages of work. Section~\ref{sec:theory} derives the PD-TDWP equations, basis truncation schemes, coupling-matrix constructions, propagation algorithms, and observable analysis. Section~\ref{sec:benchmarks} evaluates accuracy, convergence, strong-displacement basis behavior, multimode compression, state-resolved and finite-temperature scattering, and computational scaling across Models~I--III. Section~\ref{sec:conclusions} summarizes the main findings, applicability limits, and outlook.
+
+% ===========================================================================
+\section{Theory and Computational Framework}
+\label{sec:theory}
+% ===========================================================================
+
+\subsection{Phonon-Diabatic Representation and Potential Decomposition}
+\label{sec:diabatic}
+
+Consider a molecule with $d$-dimensional internal and translational coordinates $q$---for example, fixed-site 4D coordinates $q=(Z,R,\theta,\phi)$ for a diatomic approaching a corrugated surface at fixed lateral position $(X,Y)$,\cite{DaiZhang1995} or full 6D coordinates $q=(X,Y,Z,R,\theta,\phi)$---coupled to $M$ mass-weighted local or effective surface normal coordinates $\bQ=(Q_1,\dots,Q_M)$. Let $V_{\mathrm{PES}}(q,\bQ)$ denote the full adiabatic molecule--surface PES, and let
+\begin{equation}
+    \Vsurf(\bQ) \equiv \lim_{Z \to \infty} V_{\mathrm{PES}}(q,\bQ)\Big|_{R=R_{\mathrm{eq}}}
+    \label{eq:vsurf}
+\end{equation}
+denote the bare-surface potential in the asymptotic gas-phase limit, with the energy zero chosen so that the isolated gas-phase equilibrium molecular energy vanishes at $\bQ=\mathbf{0}$. The bare-surface vibrational Hamiltonian is
+\begin{equation}
+    \Hph(\bQ) = \sum_{k=1}^{M}\left(-\frac{\hbar^2}{2}\frac{\partial^2}{\partial Q_k^2}\right) + \Vsurf(\bQ) - \Vsurf(\mathbf{0}),
+    \label{eq:hph_def}
+\end{equation}
+which in the harmonic approximation takes the separable form $\Hph^{(0)}(\bQ) = \sum_{k=1}^{M} \left(-\frac{\hbar^2}{2}\partial_{Q_k}^2 + \frac{1}{2}\omega_k^2 Q_k^2\right)$ with orthonormal eigenstates
+\begin{equation}
+    \Hph(\bQ)\,|\bn(\bQ)\rangle = \varepsilon_{\bn}\,|\bn(\bQ)\rangle, \qquad \langle \bmvec | \bn \rangle_{\bQ} = \delta_{\bmvec\bn},
+    \label{eq:hph_eig}
+\end{equation}
+where $\bn = (n_1,\dots,n_M) \in \mathbb{Z}_{\ge 0}^M$ and $\varepsilon_{\bn} = \sum_{k=1}^M \hbar\omega_k(n_k + \frac{1}{2})$ in the harmonic limit. Intrinsic bare-surface anharmonicity $\Delta V_{\mathrm{anh}}(\bQ) = \Vsurf(\bQ) - \Vsurf(\mathbf{0}) - \frac{1}{2}\sum_k \omega_k^2 Q_k^2$ can be either pre-diagonalized into $|\bn(\bQ)\rangle$ or retained inside the coupling matrix defined below.
+
+To avoid double counting the bare-surface restoring potential $\Vsurf(\bQ)$ already contained in $\Hph(\bQ)$, we define the rigid-surface reference potential $V_0(q)$ and the double-difference molecule--lattice coupling potential $\dVcoup(q,\bQ)$ as
+\begin{align}
+    V_0(q) &\equiv V_{\mathrm{PES}}(q,\mathbf{0}) - \Vsurf(\mathbf{0}), \label{eq:v0_def} \\
+    \dVcoup(q,\bQ) &\equiv \big[V_{\mathrm{PES}}(q,\bQ) - V_{\mathrm{PES}}(q,\mathbf{0})\big] \nonumber \\
+                   &\quad - \big[\Vsurf(\bQ) - \Vsurf(\mathbf{0})\big]. \label{eq:dvcoup_def}
+\end{align}
+By construction, $\dVcoup(q,\bQ)$ vanishes identically at the undeformed lattice configuration and in the asymptotic gas-phase limit:
+\begin{equation}
+    \dVcoup(q,\mathbf{0}) = 0 \;\;\forall q, \qquad
+    \lim_{Z \to \infty} \dVcoup(q,\bQ) = 0 \;\;\forall \bQ.
+    \label{eq:dvcoup_identities}
+\end{equation}
+Summing Eqs.~\eqref{eq:hph_def}, \eqref{eq:v0_def}, and \eqref{eq:dvcoup_def} reproduces the full Hamiltonian exactly,
+\begin{equation}
+    \hatH(q,\bQ) = \hatT_d(q) + V_0(q) + \Hph(\bQ) + \dVcoup(q,\bQ),
+    \label{eq:htot}
+\end{equation}
+where $\hatT_d(q)$ is the $d$-dimensional molecular kinetic-energy operator. For a fixed-site 4D diatomic model ($J=0$, total mass $M_{\mathrm{mol}}$, reduced mass $\mu_{\mathrm{mol}}$),
+\begin{equation}
+    \hatT_{4\mathrm{D}}(q) = -\frac{\hbar^2}{2M_{\mathrm{mol}}}\frac{\partial^2}{\partial Z^2} - \frac{\hbar^2}{2\mu_{\mathrm{mol}}}\frac{\partial^2}{\partial R^2} + \frac{\hat{\mathbf{j}}^2(\theta,\phi)}{2\mu_{\mathrm{mol}} R^2}.
+    \label{eq:t4d}
+\end{equation}
+
+Expanding the total wavepacket in a finite subspace $\mathcal{I}$ of the $q$-independent surface vibrational eigenstates,
+\begin{equation}
+    |\Psi(q,\bQ,t)\rangle = \sum_{\bn \in \mathcal{I}} \psi_{\bn}(q,t)\,|\bn(\bQ)\rangle,
+    \label{eq:ansatz}
+\end{equation}
+with $\Nst = |\mathcal{I}|$ channels, substituting into $\ii\hbar \partial_t |\Psi\rangle = \hatH |\Psi\rangle$, and projecting onto $\langle\bmvec(\bQ)|$ yields the coupled-channel PD-TDWP equations:
+\begin{align}
+    \ii\hbar\frac{\partial \psi_{\bmvec}(q,t)}{\partial t}
+    &= \big[\hatT_d(q) + V_0(q) + \varepsilon_{\bmvec}\big]\psi_{\bmvec}(q,t) \nonumber \\
+    &\quad + \sum_{\bn \in \mathcal{I}} C_{\bmvec\bn}(q)\,\psi_{\bn}(q,t),
+    \label{eq:pd_tdse}
+\end{align}
+with Hermitian coupling matrix elements and total diabatic potential matrix
+\begin{align}
+    C_{\bmvec\bn}(q) &= \langle \bmvec(\bQ) | \dVcoup(q,\bQ) | \bn(\bQ) \rangle_{\bQ}, \label{eq:cmn} \\
+    W_{\bmvec\bn}(q) &= \big[V_0(q) + \varepsilon_{\bmvec}\big]\delta_{\bmvec\bn} + C_{\bmvec\bn}(q). \label{eq:wmn}
+\end{align}
+
+Figure~\ref{fig:schematic}(a) summarizes the structure of Eq.~\eqref{eq:pd_tdse}. Because the vibrational basis is independent of $q$ ($\nabla_q|\bn(\bQ)\rangle = 0$), Eq.~\eqref{eq:pd_tdse} contains no kinetic derivative couplings between phonon channels, and $\hatT_d(q)$ is diagonal in the phonon-channel indices. In addition, because $\dVcoup(q,\bQ) \to 0$ as $Z \to \infty$, introducing a practical interaction cutoff $Z_{\mathrm{cut}}$ beyond which $|\dVcoup|$ falls below a chosen tolerance makes $W_{\bmvec\bn}(q)$ diagonal in the asymptotic branch of an L-shaped grid, avoiding coupling storage and matrix operations where the wavepacket is initialized and analyzed. Equation~\eqref{eq:wmn} also allows hybrid $\Delta$-PES constructions in which $V_0(q)$ is taken from a rigid-surface PES (e.g., PIP-NN or FI-NN\cite{JiangGuo2014PCCP,ShaoChen2016JCP}) while $\dVcoup(q,\bQ)$ is evaluated from a moving-surface machine-learning potential (e.g., HDNNP or EANN\cite{Shakouri2017JPCL,ZhangHuJiang2019}); constant energy offsets between the two potentials cancel identically in Eq.~\eqref{eq:dvcoup_def}, and setting $C_{\bmvec\bn} = 0$ recovers the rigid-surface limit.
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.90\textwidth]{figures/fig1_schematic.pdf}
+    \caption{(a) Schematic of the phonon-diabatic time-dependent wavepacket (PD-TDWP) mapping: $M$ local surface vibrational modes $\mathbf{Q}=(Q_1,\dots,Q_M)$ are projected onto a molecule-coordinate-independent vibrational eigenbasis $|\mathbf{n}(\mathbf{Q})\rangle$, yielding a molecular kinetic operator $\hat{T}_d(q)$ that is diagonal in the phonon-channel indices and a sparse, asymptotically decaying potential matrix $W_{\mathbf{m}\mathbf{n}}(q)$. (b) Logarithmic comparison of direct-product $(N+1)^M$ basis dimensions versus simplex and hierarchical Fock-truncated channel counts $N_{\mathrm{st}}$ for $M=1,2,3,6$ modes (Table~\ref{tab:scaling}).}
+    \label{fig:schematic}
+\end{figure*}
+
+% ---------------------------------------------------------------------------
+\subsection{Multimode Vibrational Basis and Truncation}
+\label{sec:truncation}
+
+A clear distinction must be drawn between the single-mode limit ($M=1$) and the multimode regime ($M \ge 2$). For a single harmonic mode $Q_1$ of frequency $\omega_1$, let $\{x_\alpha, w_\alpha\}_{\alpha=1}^{N}$ be the $N$-point Gauss--Hermite quadrature nodes and weights ($Q_\alpha = x_\alpha/\alpha_1$, $\alpha_1 = \sqrt{\omega_1/\hbar}$). The DVR transformation matrix\cite{LightCarrington2000}
+\begin{equation}
+    U_{n\alpha} = \sqrt{w_\alpha}\,\frac{H_n(x_\alpha)}{\sqrt{2^n n! \sqrt{\pi}}}, \qquad (0 \le n < N,\; 1 \le \alpha \le N),
+    \label{eq:gh_ortho}
+\end{equation}
+is orthogonal ($\mathbf{U}\mathbf{U}^{\mathsf{T}} = \mathbf{U}^{\mathsf{T}}\mathbf{U} = \mathbf{I}_N$). Consequently, propagating $\Nst = N$ coupled phonon channels evaluated by $N$-point Gauss--Hermite quadrature is mathematically equivalent to propagating a $(d+1)$D wavepacket on an $N$-point Gauss--Hermite DVR grid along $Q_1$, as employed in $(6+1)$D surface-oscillator calculations.\cite{NaveJackson2009,KroesDiaz2016} At $M=1$, the basis dimension is unchanged; the practical advantages are channel-diagonal application of $\hatT_d(q)$, exact retention of $\Hph$ without splitting lattice kinetic and potential terms, and direct access to channel-resolved fluxes.
+
+Basis-size reduction relative to direct-product grids arises for $M \ge 2$. Whereas an isotropic direct-product basis requires $N_{\mathrm{direct}}(M,\Nmax) = (\Nmax + 1)^M$ states, a uniform total-quanta \emph{simplex Fock truncation},
+\begin{equation}
+    \mathcal{I}_{\mathrm{simp}}(M,\Nmax) = \left\{\bn \in \mathbb{Z}_{\ge 0}^M \;\Big|\; \sum_{k=1}^{M} n_k \le \Nmax \right\},
+    \label{eq:simplex}
+\end{equation}
+reduces the dimension to
+\begin{equation}
+    N_{\mathrm{simp}}(M,\Nmax) = \binom{M + \Nmax}{M} = \frac{(M + \Nmax)!}{M!\,\Nmax!}.
+    \label{eq:nsimp}
+\end{equation}
+On corrugated and alloy surfaces, however, coupling strengths vary widely across local modes: vertical motion of the active adsorption site typically couples much more strongly than in-plane or neighboring host-atom modes, even when the weakly coupled modes have lower frequencies. Under such anisotropy, both uniform simplex truncation and pure harmonic-energy cutoffs ($\sum_k \hbar\omega_k n_k \le E_{\mathrm{cut}}$) allocate excessive basis capacity to weakly coupled low-frequency modes. We therefore introduce a coupling-weighted \emph{hierarchical Fock truncation},
+\begin{equation}
+    \mathcal{I}_{\mathrm{hier}}(N_{\mathrm{eff}};\mathbf{w}) = \left\{\bn \in \mathbb{Z}_{\ge 0}^M \;\Big|\; \sum_{k=1}^{M} w_k n_k \le N_{\mathrm{eff}} \right\},
+    \label{eq:hier_fock}
+\end{equation}
+with mode weights $w_1 = 1 \le w_2 \le \cdots \le w_M$ chosen to reflect the relative coupling hierarchy (e.g., increasing with the inverse of the characteristic barrier-shift or equilibrium-displacement amplitude), optionally combined with an energy ceiling $\sum_k \hbar\omega_k n_k \le E_{\mathrm{cut}}$. Unlike an anisotropic direct-product box $\prod_k (N_k+1)$, Eq.~\eqref{eq:hier_fock} simultaneously retains higher single-mode cutoffs $\lfloor N_{\mathrm{eff}}/w_k\rfloor$ while omitting high-sum corner states in which all modes are strongly excited at once. Table~\ref{tab:scaling} and Fig.~\ref{fig:schematic}(b) illustrate the resulting basis-size scaling for $M=1\text{--}6$, alongside the practical boundary of Fock truncation: when many modes simultaneously require high excitation (e.g., $M=6, \Nmax=6$), even simplex truncation reaches $924$ channels, restricting the approach to low-to-moderate multimode excitation regimes.
+
+\begin{table}[t]
+\centering
+\caption{Comparison of direct-product basis dimension $(N_{\max}+1)^M$ with simplex Fock $\binom{M+N_{\max}}{M}$ and hierarchical Fock truncation (Eq.~\eqref{eq:hier_fock}) for $M=1\text{--}6$ surface vibrational modes.}
+\label{tab:scaling}
+{\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{ruledtabular}
+\begin{tabular}{@{}llrrr@{}}
+$M$ & Truncation & Direct & $\Nst$ & Ratio \\
+\hline
+1 & $\Nmax=8$ & 9 & 9 & $1.0\times$ \\
+2 & $\Nmax=6$ & 49 & 28 & $1.8\times$ \\
+3 & $\Nmax=4$ & 125 & 35 & $3.6\times$ \\
+3 & Hier.\ ($N_{\mathrm{eff}}=6$, $\mathbf{w}=(1,2,3)$)\footnote{Compared against the corresponding anisotropic direct product $7\times 4\times 3 = 84$ (ratio $2.8\times$) and against $7\times 5\times 5 = 175$ (ratio $5.8\times$, shown in Fig.~\ref{fig:schematic}(b)).} & 175 & 30 & $5.8\times$ \\
+6 & $\Nmax=3$ & 4\,096 & 84 & $48.8\times$ \\
+6 & $\Nmax=6$ (high-exc.\ limit) & 117\,649 & 924 & $127\times$ \\
+\end{tabular}
+\end{ruledtabular}
+}
+\end{table}
+
+% ---------------------------------------------------------------------------
+\subsection{Construction of Coupling Matrix Elements}
+\label{sec:matrix_routes}
+
+Evaluating $C_{\bmvec\bn}(q) = \langle \bmvec|\dVcoup(q,\bQ)|\bn\rangle$ across the molecular interaction grid depends on $M$, the anharmonicity of $\dVcoup$, and the magnitude of adsorption-induced lattice displacements. Three complementary constructions address distinct physical regimes.
+
+\subsubsection{Gauss--Hermite Quadrature}
+For $M=1$ (or small-$M$ reference checks), matrix elements are evaluated nonperturbatively by $N_q$-point Gauss--Hermite quadrature,
+\begin{equation}
+    C_{mn}(q) = \sum_{\gamma=1}^{N_q} u_m(x_\gamma)\,\dVcoup(q, x_\gamma/\alpha_1)\,u_n(x_\gamma),
+    \label{eq:gh_cmn}
+\end{equation}
+where $u_n(x_\gamma) = \sqrt{w_\gamma}\,H_n(x_\gamma)/(2^n n! \sqrt{\pi})^{1/2}$ is computed via the three-term recurrence
+\begin{align}
+    u_0(x_\gamma) &= \pi^{-1/4}\sqrt{w_\gamma}, \qquad u_1(x_\gamma) = \sqrt{2}\,x_\gamma u_0(x_\gamma), \nonumber \\
+    u_{n+1}(x_\gamma) &= \sqrt{\frac{2}{n+1}}\,x_\gamma u_n(x_\gamma) - \sqrt{\frac{n}{n+1}}\,u_{n-1}(x_\gamma).
+    \label{eq:gh_recur}
+\end{align}
+An $N_q$-point rule integrates polynomials of degree up to $2N_q-1$ exactly; for general non-polynomial interactions such as exponential repulsion or Gaussian barriers, choosing $N_q > 2\Nst$ reduces quadrature error well below finite-basis truncation error in $\Nst$. Because direct-product quadrature requires $N_q^M$ potential evaluations per $q$ point, this route is practical mainly for $M=1$ and benchmark validation at $M=2$.
+
+\subsubsection{Derivative-Based Linear and Quadratic Vibrational Coupling}
+For $M \ge 2$ on machine-learning potentials that provide analytical forces by reverse-mode differentiation,\cite{BehlerParrinello2007,Shakouri2017JPCL,ZhangHuJiang2019} expanding $\dVcoup(q,\bQ)$ to second order about $\bQ=\mathbf{0}$ yields the LVC/QVC form:\cite{KoppelDomckeCederbaum1984,MengChen2022PCCP}
+\begin{equation}
+    \dVcoup(q,\bQ) \approx \sum_{k=1}^{M} g_k(q)\,Q_k + \frac{1}{2}\sum_{k,l=1}^{M} h_{kl}(q)\,Q_k Q_l,
+    \label{eq:lvc_qvc_real}
+\end{equation}
+with mass-weighted gradient and Hessian shift
+\begin{align}
+    g_k(q) &= \left.\frac{\partial V_{\mathrm{PES}}(q,\bQ)}{\partial Q_k}\right|_{\bQ=\mathbf{0}} = -F_k(q,\mathbf{0}), \label{eq:gk} \\
+    h_{kl}(q) &= \left.\frac{\partial^2 V_{\mathrm{PES}}(q,\bQ)}{\partial Q_k \partial Q_l}\right|_{\bQ=\mathbf{0}} - \omega_k^2\delta_{kl}. \label{eq:hkl}
+\end{align}
+In terms of physical displacement coordinates $z_k = Q_k/\sqrt{m_s}$ for modes of effective mass $m_s$, $g_k = m_s^{-1/2}(\partial V_{\mathrm{PES}}/\partial z_k)$ and $h_{kl} = m_s^{-1}(\partial^2 V_{\mathrm{PES}}/\partial z_k\partial z_l) - \omega_k^2\delta_{kl}$ (equivalently $k_k = m_s\omega_k^2$). Evaluating $V_0(q)$ and all $M$ forces $g_k(q)$ requires a single reverse-mode pass, while $h_{kl}(q)$ requires $M$ Jacobian--vector products or $2M$ central force differences. For a heavy surface atom such as Pt ($m_s = 195.084\text{ u}$, $\hbar\omega = 20\text{ meV}$), the zero-point RMS amplitude $z_0 = \sqrt{\hbar/(2m_s\omega)} = 0.0231\text{ \AA}$ ($0.0437\text{ bohr}$) is small compared with typical interaction decay lengths $\beta^{-1} \sim 0.5\text{ bohr}$ ($\beta z_0 \approx 0.09$). Writing $Q_k = \sqrt{\hbar/(2\omega_k)}(\hata_k + \hatad_k)$ gives
+\begin{align}
+    \hat{C}_{\mathrm{LVC}}(q) &= \sum_{k=1}^{M} \kappa_k(q)\,(\hata_k + \hatad_k), \quad \kappa_k(q) = g_k(q)\sqrt{\frac{\hbar}{2\omega_k}}, \label{eq:clvc} \\
+    \hat{C}_{\mathrm{QVC}}(q) &= \sum_{k=1}^{M} \gamma_{kk}(q)\big[2\hat{n}_k + 1 + \hata_k^2 + (\hatad_k)^2\big] \nonumber \\
+                              &\quad + \sum_{k \neq l} \gamma_{kl}(q)\,(\hata_k + \hatad_k)(\hata_l + \hatad_l), \label{eq:cqvc}
+\end{align}
+with $\gamma_{kl}(q) = \frac{\hbar}{4\sqrt{\omega_k\omega_l}} h_{kl}(q)$. The linear operator $\hat{C}_{\mathrm{LVC}}$ couples each basis state to at most $2M$ neighbors ($\Delta n_k = \pm 1$), whereas $\hat{C}_{\mathrm{QVC}}$ accounts for local force-constant softening or stiffening ($\gamma_{kk}$) and Duschinsky mode mixing ($\gamma_{kl}$, $k \neq l$).
+
+Two numerical instabilities can arise if LVC/QVC expansions are applied without regularization on steep reactive PESs. First, on an exponential repulsive wall $V(Z,Q_1) \sim V_0(Z)\ee^{\beta Q_1}$, the linear term shifts the lowest eigenvalue of the truncated coupling matrix to
+\begin{equation}
+    \lambda_{\min}(q) \approx V_0(q)\big(1 - 2\sqrt{\Nmax}\,\beta z_0\big),
+    \label{eq:hole_bound}
+\end{equation}
+producing an artificial potential well inside the classically forbidden wall whenever $2\sqrt{\Nmax}\,\beta z_0 \gtrsim 1$. Second, in QVC, strong local force-constant reduction or large off-diagonal terms $h_{kl}(q)$ can cause the effective $M\times M$ Hessian $\mathbf{H}_{\mathrm{eff}}(q) \equiv \operatorname{diag}(\omega_1^2,\dots,\omega_M^2) + \mathbf{h}(q)$ to develop a nonpositive eigenvalue, making the quadratic potential unbounded below along a rotated lattice coordinate. As a safeguard outside the dynamically accessible region ($E_i \le 1\text{ eV}$), $g_k(q)$ and $h_{kl}(q)$ are multiplied by a smooth energy-ceiling window $s(V_0) = \frac{1}{2}\{1 - \tanh[(V_0 - V_{\mathrm{cut}})/\Delta V]\}$ (e.g., $V_{\mathrm{cut}} = 3.5\text{ eV}$, $\Delta V = 0.5\text{ eV}$), and spectral positive definiteness $\mathbf{H}_{\mathrm{eff}}(q) \succeq \omega_{\min}^2 \mathbf{I}_M$ is checked and enforced by eigendecomposition of the small $M\times M$ matrix at each grid point (which reduces to $\omega_k^2 + h_{kk}(q) \ge \omega_{\min}^2$ for $M=1$).
+
+\subsubsection{Strong Lattice Displacement and Static Midpoint-Shifted Basis}
+\label{sec:polaron_theory}
+
+Adsorption on a flexible active site can displace the local equilibrium lattice coordinate by $\Delta z_{\mathrm{eq}} = -g_1/(m_s\omega_1^2)$ ($Q_{\mathrm{eq}} = \sqrt{m_s}\,\Delta z_{\mathrm{eq}}$). For an equal-curvature harmonic oscillator, this shift corresponds to a reorganization energy and dimensionless Huang--Rhys factor
+\begin{equation}
+    \Ereorg = \frac{1}{2}k_s (\Delta z_{\mathrm{eq}})^2, \qquad
+    S = \frac{\Ereorg}{\hbar\omega} = \left(\frac{\Delta z_{\mathrm{eq}}}{2 z_0}\right)^2,
+    \label{eq:huang_rhys}
+\end{equation}
+where $k_s = m_s \omega^2$. Expanding a purely displaced harmonic ground state $|0_{\mathrm{disp}}\rangle$ in the bare $Q=0$ basis yields the Poisson distribution
+\begin{equation}
+    \big|\langle n | 0_{\mathrm{disp}} \rangle\big|^2 = \ee^{-S}\,\frac{S^n}{n!},
+    \label{eq:poisson}
+\end{equation}
+whose tail extends well beyond $n \approx S + 3\sqrt{S}$. For $m_s = 195\text{ u}$ and $\hbar\omega = 20\text{ meV}$, $\Delta z_{\mathrm{eq}} = 0.06\text{ \AA}$ gives $S=1.68$, whereas strong puckering ($\Delta z_{\mathrm{eq}} = 0.14\text{ \AA}$) gives $S=9.15$.
+
+A $q$-dependent displacement transformation $\hat{U}(q) = \exp[-\frac{\ii}{\hbar}Q_{\mathrm{eq}}(q)\hatP_Q]$ modifies the molecular momentum according to
+\begin{equation}
+    \hat{U}^\dagger(q)\,\hatP_q\,\hat{U}(q) = \hatP_q - \big(\nabla_q Q_{\mathrm{eq}}(q)\big)\,\hatP_Q,
+    \label{eq:qdep_deriv_coup}
+\end{equation}
+reintroducing derivative couplings into $\hatT_d(q)$. To keep $\nabla_q|\tilde{\nu}\rangle = 0$, we instead center a $q$-independent \emph{static midpoint-shifted basis} (related in spirit to global potential-optimized bases\cite{EchaveClary1992}) at $Q_{\mathrm{mid}} = \frac{1}{2}Q_{\mathrm{eq}}^{\max}$:
+\begin{equation}
+    \langle Q | \tilde{\nu} \rangle = \phi_{\nu}(Q - Q_{\mathrm{mid}}), \qquad \nu = 0,\dots,\Nst - 1.
+    \label{eq:midpoint_basis}
+\end{equation}
+For equal-curvature harmonic endpoints separated by $\Delta z_{\mathrm{eq}}$, halving the displacement to both the reactant and product configurations reduces the effective Huang--Rhys factor fourfold,
+\begin{equation}
+    S_{\mathrm{eff}} = \left(\frac{\Delta z_{\mathrm{eq}}/2}{2z_0}\right)^2 = \frac{S}{4}.
+    \label{eq:s_eff}
+\end{equation}
+On realistic reactive PESs, local force-constant softening and nonlinear barrier coupling introduce both frequency squeezing and additional transient displacements beyond this idealized equal-curvature estimate; as verified in Sec.~\ref{sec:polaron_bench}, actual convergence therefore reflects the overlap of displaced and squeezed local vibrational states across the reaction path together with the sensitivity of narrow resonances to potential projection errors. In the shifted basis, the bare-surface harmonic Hamiltonian is an exact constant tridiagonal matrix,
+\begin{align}
+    (\mathbf{H}_{\mathrm{ph}})_{\mu\nu}
+    &= \left[\left(\nu + \tfrac{1}{2}\right)\hbar\omega + \tfrac{1}{2}\omega^2 Q_{\mathrm{mid}}^2\right]\delta_{\mu\nu} \nonumber \\
+    &\quad + \omega^2 Q_{\mathrm{mid}}\sqrt{\frac{\hbar}{2\omega}}\left(\sqrt{\nu+1}\,\delta_{\mu,\nu+1} + \sqrt{\nu}\,\delta_{\mu,\nu-1}\right),
+    \label{eq:hph_shifted}
+\end{align}
+whose eigendecomposition $\mathbf{H}_{\mathrm{ph}} = \mathbf{U}_{\mathrm{asy}}\operatorname{diag}(\tilde{\varepsilon}_n)\mathbf{U}_{\mathrm{asy}}^{\mathsf{T}}$ maps between the shifted propagation basis and the finite-basis asymptotic eigenstates used for initialization and flux analysis.
+
+% ---------------------------------------------------------------------------
+\subsection{Wavepacket Propagation}
+\label{sec:propagation}
+
+Using second-order Strang splitting\cite{FeitFleckSteiger1982} with time step $\Delta t$, one propagation step of Eq.~\eqref{eq:pd_tdse} is
+\begin{align}
+    \boldsymbol{\psi}(t+\Delta t)
+    &= \ee^{-\frac{\ii}{2\hbar}\mathbf{W}(q)\Delta t}\,\ee^{-\frac{\ii}{\hbar}\hatT_d(q)\Delta t} \nonumber \\
+    &\quad \times \ee^{-\frac{\ii}{2\hbar}\mathbf{W}(q)\Delta t}\,\boldsymbol{\psi}(t) + \mathcal{O}(\Delta t^3),
+    \label{eq:strang}
+\end{align}
+where $\boldsymbol{\psi}(t) = \{\psi_{\bn}(q,t)\}_{\bn\in\mathcal{I}}$. Because $\hatT_d(q)$ is diagonal in the phonon-channel indices, the kinetic half-step acts independently on each channel via batched FFTs or DVR transforms, scaling linearly with $\Nst$.
+
+Evaluating the local matrix exponential $\exp(-\frac{\ii}{2\hbar}\mathbf{W}(q)\Delta t)$ across the $N_{d\mathrm{D}}^{\mathrm{int}}$ interaction grid points can be performed in two ways.\cite{Leforestier1991JCP} First, pre-diagonalizing $\mathbf{W}(q) = \mathbf{U}(q)\boldsymbol{\Lambda}(q)\mathbf{U}^{\mathsf{T}}(q)$ once before propagation gives
+\begin{equation}
+    \ee^{-\frac{\ii}{2\hbar}\mathbf{W}(q)\Delta t}\,\boldsymbol{\psi}(q)
+    = \mathbf{U}(q)\,\ee^{-\frac{\ii}{2\hbar}\boldsymbol{\Lambda}(q)\Delta t}\,\mathbf{U}^{\mathsf{T}}(q)\,\boldsymbol{\psi}(q),
+    \label{eq:prediag}
+\end{equation}
+which is unitary to machine precision for each potential half-step (subject to the $\mathcal{O}(\Delta t^3)$ split-operator error of Eq.~\eqref{eq:strang}) and fast at small $\Nst$, or can be fused into a single complex half-step matrix $\mathbf{P}_{1/2}(q) = \mathbf{U}(q)\ee^{-\frac{\ii}{2\hbar}\boldsymbol{\Lambda}(q)\Delta t}\mathbf{U}^{\mathsf{T}}(q)$ at twice the memory cost. However, storing $\mathbf{U}(q)$ requires $8\,N_{d\mathrm{D}}^{\mathrm{int}}\,\Nst^2$ bytes in FP64 ($16\,N_{d\mathrm{D}}^{\mathrm{int}}\,\Nst^2$ bytes for $\mathbf{P}_{1/2}(q)$), and the arithmetic cost scales as $\mathcal{O}(\Nst^2)$ per grid point.
+
+Second, because the scalar rigid-surface potential $V_0(q)\hatI$ commutes with $\Hph + \hat{C}(q)$, the potential exponential factors identically as
+\begin{equation}
+    \ee^{-\frac{\ii}{2\hbar}\mathbf{W}(q)\Delta t}
+    = \ee^{-\frac{\ii}{2\hbar}V_0(q)\Delta t}\,\exp\!\left(-\frac{\ii\Delta t}{2\hbar}\big[\Hph + \hat{C}(q)\big]\right).
+    \label{eq:scalar_factor}
+\end{equation}
+Factoring out the multi-eV scalar $V_0(q)$ leaves a small dimensionless half-step spectral radius in the reaction zone,
+\begin{equation}
+    \rho(q) \equiv \frac{\Delta t}{2\hbar}\big\|\Hph + \hat{C}(q)\big\| \lesssim 0.1\text{--}0.2,
+    \label{eq:spectral_radius}
+\end{equation}
+for $\Delta t = 10\text{--}18\text{ au}$. A low-order ($K = 5\text{--}8$) truncated Taylor or Chebyshev polynomial expansion\cite{TalEzerKosloff1984,Leforestier1991JCP} approximates the matrix exponential with per-step truncation error bounded by $\rho^{K+1}/(K+1)!$ (a truncated Taylor series is not strictly unitary, although norm drift is controlled below $10^{-9}$ for $K=5\text{--}8$ at $\rho \lesssim 0.2$ and can be verified directly by comparing $K$ values or against Eq.~\eqref{eq:prediag}). For LVC or QVC couplings, the action of $\Hph + \hat{C}(q)$ is evaluated matrix-free using $1+M$ grid-dependent scalar fields ($V_0, g_k$) for LVC or $1+M+M(M+1)/2$ scalar fields ($V_0, g_k, h_{kl}$) for full QVC, together with grid-independent constant Fock-space sparse stencils of size $\mathcal{O}(M^2\Nst)$. Thus, the grid-dependent operator storage scales as $\mathcal{O}(M)$ (LVC) or $\mathcal{O}(M^2)$ (full QVC) scalars per molecular grid point, independent of $\Nst$, while the wavepacket array and temporary work buffers scale linearly with $\Nst N_{d\mathrm{D}}$. Arithmetic cost per grid point scales as $\mathcal{O}(K M \Nst)$ for LVC and diagonal QVC, and as $\mathcal{O}(K M^2 \Nst)$ when dense off-diagonal bilinear couplings $h_{kl}$ ($k \neq l$) are included---remaining linear in $\Nst$ for fixed $M$. To resolve weak excited phonon channels accurately over $10^4\text{--}10^5$ time steps, propagation is carried out in double precision (FP64, \texttt{complex128}).
+
+% ---------------------------------------------------------------------------
+\subsection{Scattering Observables and Thermal Averaging}
+\label{sec:observables}
+
+Consider an initial wavepacket launched in the asymptotic region $Z = Z_0$ in a pure clean-surface phonon eigenstate $|\bn_0\rangle$ and molecular state $\phi_{\alpha_0}(q)$ (energy $\epsilon_{\alpha_0}$), filtered to purely incoming momentum ($k < 0$) and localized with negligible amplitude at both the dissociation dividing surface $R = R_f$ and the outer reflection analysis plane $Z = Z_{\mathrm{asy}} > Z_0$. At incident translational energy $E_i$ (total energy $E_{\mathrm{tot}} = E_i + \epsilon_{\alpha_0} + \varepsilon_{\bn_0}$), let $\tilde{\psi}_{\bn}(q; E_{\mathrm{tot}}) = \int_0^{T_{\mathrm{tot}}} \ee^{\ii E_{\mathrm{tot}} t/\hbar}\,\psi_{\bn}(q,t)\,\dd t$ and $J_{\mathrm{in}}(E_i) = \frac{M_{\mathrm{mol}}}{\hbar k_i}|\tilde{g}(-k_i)|^2$, where $k_i = \sqrt{2M_{\mathrm{mol}}E_i}/\hbar$ and $\tilde{g}(-k_i) = \int \ee^{\ii k_i Z} g_{\mathrm{in}}(Z)\,\dd Z$ (the $2\pi$ Fourier prefactors cancel identically between $\tilde{\psi}_{\bn}$ and $\tilde{g}$). Because $\hatT_R$ and $\hatT_Z$ are diagonal in the phonon-channel indices, reactive and inelastic reflection probabilities separate cleanly by channel:\cite{ZhangZhang1994}
+\begin{align}
+    \Pdiss_{\bn_0\to\bn}(E_i) &= \frac{\hbar}{\mu_{\mathrm{mol}}\,J_{\mathrm{in}}(E_i)}\,\mathrm{Im}\int \dd Z\,\dd\Omega \nonumber \\
+    &\quad \times \tilde{\psi}_{\bn}^*(Z,R_f,\Omega;E_{\mathrm{tot}})\left.\frac{\partial \tilde{\psi}_{\bn}}{\partial R}\right|_{R_f}, \label{eq:pdiss_ch} \\
+    \Pscat_{\bn_0\to\bn}(E_i) &= \frac{\hbar}{M_{\mathrm{mol}}\,J_{\mathrm{in}}(E_i)}\,\mathrm{Im}\int \dd R\,\dd\Omega \nonumber \\
+    &\quad \times \tilde{\psi}_{\bn}^*(Z_{\mathrm{asy}},R,\Omega;E_{\mathrm{tot}})\left.\frac{\partial \tilde{\psi}_{\bn}}{\partial Z}\right|_{Z_{\mathrm{asy}}}. \label{eq:pscat_ch}
+\end{align}
+In the long-time ($T_{\mathrm{tot}} \to \infty$) Hermitian limit, probability and energy conservation require
+\begin{equation}
+    \sum_{\bn\in\mathcal{I}} \Pdiss_{\bn_0\to\bn}(E_i) + \sum_{\bn\in\mathcal{I}_{\mathrm{open}}(E_i)} \Pscat_{\bn_0\to\bn}(E_i) = 1,
+    \label{eq:unitarity}
+\end{equation}
+and $\Pscat_{\bn_0\to\bn}(E_i) = 0$ for every energetically closed asymptotic channel ($\varepsilon_{\bn} > E_i + \epsilon_{\alpha_0} + \varepsilon_{\bn_0} - \epsilon_{\mathrm{gs}}$).
+
+At $Z = Z_{\mathrm{asy}}$ where $\dVcoup = 0$, the conditional mean phonon energy transferred upon reflection is unambiguously
+\begin{equation}
+    \langle \Delta E_{\mathrm{ph}}^{\mathrm{scat}}(E_i) \rangle_{\bn_0}
+    = \frac{\sum_{\bn} (\varepsilon_{\bn} - \varepsilon_{\bn_0})\,\Pscat_{\bn_0\to\bn}(E_i)}{\sum_{\bn} \Pscat_{\bn_0\to\bn}(E_i)}.
+    \label{eq:de_scat}
+\end{equation}
+At the reactive dividing surface $R = R_f$, the bare-channel average $\langle \Delta E_{\mathrm{ph}}^{\mathrm{diss}}(E_i) \rangle_{\bn_0} = \sum_{\bn}(\varepsilon_{\bn}-\varepsilon_{\bn_0})\Pdiss_{\bn_0\to\bn} / \sum_{\bn}\Pdiss_{\bn_0\to\bn}$ combines static equilibrium lattice relaxation (polaron dressing) with dynamical vibrational excitation. To separate these parts, we diagonalize $\mathbf{W}(q_f) = \mathbf{U}(q_f)\boldsymbol{\Lambda}(q_f)\mathbf{U}^{\mathsf{T}}(q_f)$ at $R = R_f$ and apply the fixed orthogonal matrix $\mathbf{U}^{\mathsf{T}}(q_f)$ to both $\tilde{\boldsymbol{\psi}}$ and $\partial_R\tilde{\boldsymbol{\psi}}$:
+\begin{align}
+    \tilde{\psi}^{\mathrm{adb}}_{\alpha}(q_f; E_{\mathrm{tot}}) &= \sum_{\bn\in\mathcal{I}} U^{\mathsf{T}}_{\alpha\bn}(q_f)\,\tilde{\psi}_{\bn}(q_f; E_{\mathrm{tot}}), \nonumber \\
+    (\partial_R \tilde{\psi})^{\mathrm{adb}}_{\alpha}(q_f; E_{\mathrm{tot}}) &= \sum_{\bn\in\mathcal{I}} U^{\mathsf{T}}_{\alpha\bn}(q_f)\left.\frac{\partial \tilde{\psi}_{\bn}}{\partial R}\right|_{R_f}.
+    \label{eq:local_adb_proj}
+\end{align}
+Orthogonality of $\mathbf{U}(q_f)$ leaves the total reactive flux strictly invariant, $\sum_\alpha \Pdiss_{\mathrm{adb},\,\bn_0\to\alpha}(E_i) = \sum_{\bn}\Pdiss_{\bn_0\to\bn}(E_i)$, and defines a local vibrational excitation energy $\langle \Delta E_{\mathrm{vib}}^{\mathrm{diss}}(E_i)\rangle_{\bn_0}$ relative to $\Lambda_0(q_f)$. Because $\partial_R[\mathbf{U}^{\mathsf{T}}(q)\tilde{\boldsymbol{\psi}}] = \mathbf{U}^{\mathsf{T}}\partial_R\tilde{\boldsymbol{\psi}} + (\partial_R\mathbf{U}^{\mathsf{T}})\tilde{\boldsymbol{\psi}}$, interpreting individual components $\Pdiss_{\mathrm{adb},\,\bn_0\to\alpha}$ as decoupled local-adiabatic channel fluxes requires placing $R_f$ on a product plateau where $\partial_R\mathbf{U}(q_f)$ is small; where lattice relaxation continues beyond $R_f$, the partitioning depends on the choice of $R_f$.
+
+For a surface in thermal equilibrium at temperature $T_s$, the thermally averaged reaction probability is the incoherent Boltzmann average over pure initial lattice eigenstates:
+\begin{align}
+    \Pdiss(E_i; T_s) &= \sum_{\bn_0} w_{\bn_0}(T_s)\,\Pdiss_{\bn_0}(E_i), \nonumber \\
+    w_{\bn_0}(T_s) &= \frac{\ee^{-\varepsilon_{\bn_0}/k_{\mathrm{B}}T_s}}{Z_{\mathrm{ph}}(T_s)}.
+    \label{eq:boltzmann}
+\end{align}
+When Eq.~\eqref{eq:boltzmann} is evaluated over a finite thermal subset $\mathcal{B}$, using renormalized weights $\tilde{w}_{\bn_0} = w_{\bn_0}/\sum_{\bn'\in\mathcal{B}} w_{\bn'}$ prevents a systematic probability deficit equal to the omitted Boltzmann weight $1 - \sum_{\bn'\in\mathcal{B}} w_{\bn'}$, while both the thermal-subset cutoff and the propagation basis size $\Nst$ must be converged separately. By contrast, constructing broadband random-phase thermal pure states,\cite{GelmanKosloff2003} $|\Psi^{(\alpha)}(0)\rangle = \phi_{\alpha_0}(q)\sum_{\bn_0}\sqrt{w_{\bn_0}}\,\ee^{\ii\varphi^{(\alpha)}_{\bn_0}}|\bn_0\rangle$, introduces an exact energy-mixing bias for incident-energy-resolved probabilities whenever the superposed initial states have distinct energies $\varepsilon_{\bn_0}$: phase averaging at fixed $E_{\mathrm{tot}}$ yields
+\begin{align}
+    \overline{J_{\mathrm{diss}}(E_{\mathrm{tot}})}
+    &= \sum_{\bn_0} w_{\bn_0}\,J_{\mathrm{in}}(E_{\mathrm{tot}} - \epsilon_{\alpha_0} - \varepsilon_{\bn_0}) \nonumber \\
+    &\quad \times \Pdiss_{\bn_0}(E_{\mathrm{tot}} - \epsilon_{\alpha_0} - \varepsilon_{\bn_0}),
+    \label{eq:tpq_bias}
+\end{align}
+mixing different incident kinetic energies $E_i = E_{\mathrm{tot}} - \epsilon_{\alpha_0} - \varepsilon_{\bn_0}$ across channels. Random-phase superposition is therefore exact only within energetically degenerate initial-state shells; nondegenerate shells should be propagated separately or sampled by pure-state importance sampling.
+
+% ===========================================================================
+\section{Numerical Results and Discussion}
+\label{sec:benchmarks}
+% ===========================================================================
+
+To evaluate the accuracy, convergence behavior, physical interpretability, and computational scaling of PD-TDWP, we examine three reduced-dimensional reactive scattering models representing $\mathrm{H_2}$ ($m_{\mathrm{mol}} = 2.01565\text{ u}$) interacting with $M = 1, 2, 3$ local vibrational modes of a heavy surface atom ($m_s = 195.084\text{ u}$). Throughout this section, physical lattice displacement coordinates are denoted by $z_k = Q_k/\sqrt{m_s}$ (in bohr or \AA) to avoid confusion with the molecular coordinates $q$ of Sec.~\ref{sec:theory}. All calculations are performed in FP64 (\texttt{complex128}) with FFT spatial derivatives and cubic complex absorbing potentials (CAPs). Complete model parameters, momentum-filter forms, and extended convergence tables are provided in the supplementary material, and the Python verification scripts and raw benchmark datasets are publicly available.\cite{Chen2026PDTDWPCode}
+
+\subsection{Numerical Accuracy and Convergence (Model~I)}
+\label{sec:model1}
+
+Model~I couples a 1D reaction coordinate $s \in [-16, 40]\text{ bohr}$ ($N_s = 512$, dividing surface $s_f = -4.5\text{ bohr}$, reflection surface $s_{\mathrm{asy}} = 23.0\text{ bohr}$, CAPs at $s < -6.0$ and $s > 26.0\text{ bohr}$) to a single surface vibrational coordinate $z_1$ ($\hbar\omega_1 = 20\text{ meV}$, $z_{0,1} = 0.02315\text{ \AA}$, $k_1 = m_s\omega_1^2 = 18.67\text{ eV/\AA}^2$). The 2D potential combines a nonlinear barrier shift, monotonic equilibrium puckering, and $18\%$ local force-constant reduction ($\eta = 0.18$, corresponding to a $9.4\%$ harmonic frequency lowering to $18.11\text{ meV}$ in the chemisorbed plateau):
+\begin{align}
+    V_{\mathrm{PES}}(s, z_1)
+    &= V_{\mathrm{path}}(s) + \big[V_{\mathrm{in}}(s - z_1) - V_{\mathrm{in}}(s)\big] \nonumber \\
+    &\quad + \frac{1}{2}k_1\big[1 - \eta\,f_{\mathrm{sw}}(s)\big]\big(z_1 - \Delta z_{\mathrm{eq}}\,f_{\mathrm{sw}}(s)\big)^2,
+    \label{eq:model1_pes}
+\end{align}
+where $f_{\mathrm{sw}}(s) = \frac{1}{2}\{1 - \tanh[0.70(s - 2.80)]\}$ and the 1D baseline reaction profile
+\begin{align}
+    V_{\mathrm{path}}(s)
+    &= -\frac{V_{\mathrm{exo}}}{2}\big[1 - \tanh(0.85 s)\big]
+       + A_{\mathrm{in}}\,\ee^{-\frac{(s-0.45)^2}{2(0.46)^2}} \nonumber \\
+    &\quad - D_{\mathrm{w}}\,\ee^{-\frac{(s-2.75)^2}{2(0.90)^2}}
+       + A_{\mathrm{out}}\,\ee^{-\frac{(s-5.15)^2}{2(0.46)^2}},
+    \label{eq:model1_vadb}
+\end{align}
+with $V_{\mathrm{exo}} = 0.22\text{ eV}$, $A_{\mathrm{in}} = 0.128\text{ eV}$, $D_{\mathrm{w}} = 0.115\text{ eV}$, and $A_{\mathrm{out}} = 0.026\text{ eV}$, supports quasibound precursor states between the entrance and inner barriers. Outside the inner-barrier shift region $V_{\mathrm{in}}(s - z_1)$, $V_{\mathrm{path}}(s)$ coincides with the lattice-relaxed minimum-energy path $\min_{z_1} V_{\mathrm{PES}}(s, z_1)$ (exact to $0.0\text{ meV}$ at $s_f$); near the inner barrier ($s \approx 0.05\text{ bohr}$), barrier-displacement coupling lowers $\min_{z_1} V_{\mathrm{PES}}$ by $21.8\text{ meV}$ below $V_{\mathrm{path}}$. A broadband incoming Gaussian wavepacket ($s_0 = 15.0\text{ bohr}$, $\delta_s = 0.46\text{ bohr}$, $E_0 = 75\text{ meV}$, smoothly filtered to $k<0$) is propagated over $E_i \in [10, 220]\text{ meV}$ with $\Delta t = 15\text{ au}$.
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.92\textwidth]{figures/fig2_m1_accuracy_energy.pdf}
+    \caption{Model~I benchmarks ($M=1$, $\hbar\omega_1=20\text{ meV}$, $\Delta z_{\mathrm{eq}}=0.06\text{ \AA}$, $S=1.68$, $18\%$ force-constant reduction, $T_{\mathrm{tot}}=6.53\text{ ps}$). (a) Total dissociation probability $P_{\mathrm{diss}}(E_i)$ comparing rigid 1D, the $512\times 128$ 2D FFT grid-based reference, PD-TDWP Gauss--Hermite pre-diagonalization ($N_{\mathrm{st}}=22$), QVC sparse Taylor ($K=6$), and LVC sparse Taylor. (b) Local-adiabatic dissociation channels $P^{\mathrm{diss,adb}}_{0\to n}$ and asymptotic inelastic reflection $P^{\mathrm{scat}}_{0\to 1}$ opening at $\hbar\omega_1 = 20\text{ meV}$. (c) Bare mean phonon energy transfer $\langle \Delta E_{\mathrm{ph}}^{\mathrm{diss}}\rangle$ versus local-adiabatic dynamical excitation $\langle \Delta E_{\mathrm{vib}}^{\mathrm{diss}}\rangle$ and asymptotic transfer $\langle \Delta E_{\mathrm{ph}}^{\mathrm{scat}}\rangle$. (d) Converged finite-temperature Boltzmann average at $T_s=300\text{ K}$ ($n_0=0\text{--}8$, $99.91\%$ of $Z_{\mathrm{ph}}$, uniform $N_{\mathrm{st}}=34$).}
+    \label{fig:m1_bench}
+\end{figure*}
+
+Before comparing coupling approximations, we separate numerical discretization, CAP, time-step, and finite-time errors (supplementary material, Table~S2 and Fig.~S1). At $T_{\mathrm{tot}} = 6.53\text{ ps}$ ($18\,000$ steps, $\Nst=22$), spatial grid refinement ($N_s = 512 \to 768$), CAP box widening ($[-16,40]\to[-22,48]\text{ bohr}$ with gentler strengths), time-step halving ($\Delta t = 15 \to 7.5\text{ au}$), and 2D reference $z_1$-grid refinement ($N_q = 96 \to 128$) change $\Pdiss(E_i)$ by RMS values of $2.9\times 10^{-5}$, $2.2\times 10^{-5}$, $1.8\times 10^{-5}$, and $1.5\times 10^{-13}$, respectively. The effective 1D force constant remains strictly positive across the grid ($\min_s k_{\mathrm{eff}}(s)/k_1 = 0.712$, zero regularization clipping triggered). Extending $T_{\mathrm{tot}}$ from $3.27$ to $6.53$ and $9.80\text{ ps}$ decreases the remaining interior norm from $1.70\%$ to $0.68\%$ and $0.31\%$, with median unitarity residual $|\sum_n(\Pdiss + \Pscat) - 1|$ dropping from $1.5\times 10^{-3}$ to $5.6\times 10^{-4}$ ($88\%$ of energy points below $10^{-2}$ at $9.80\text{ ps}$). The finite-time difference between $6.53$ and $9.80\text{ ps}$ is $\mathrm{RMS} = 4.0\times 10^{-3}$ across all energies ($2.7\times 10^{-3}$ for $E_i \ge 60\text{ meV}$).
+
+Inspecting the unfiltered energy-resolved residual spectrum (Fig.~S1(a)) clarifies the remaining localized deviations from unity. Even the rigid 1D baseline exhibits two double-barrier precursor shape resonances near $16$ and $35\text{ meV}$ (remaining norm $4.1\times 10^{-5}$, max residual $3.4\times 10^{-2}$ at $17\text{ meV}$). Turning on lattice coupling splits these precursor states into additional narrow coupled resonances, including phonon-mediated Feshbach-type states above the $n=1$ ($20\text{ meV}$) inelastic threshold whose lifetimes exceed $10\text{ ps}$ (notably near $26\text{ meV}$). At finite $T_{\mathrm{tot}}$, Fourier truncation around these narrow resonances and near integer-phonon channel-opening thresholds ($E_i = n\hbar\omega_1 = 20, 80, 100\text{ meV}$, where outgoing channel velocities $v_n \to 0$) produces localized oscillations above and below unity; at the extreme band edges, reduced incident spectral weight ($|\tilde{g}(-k_i)|^2$ falls to $3.2\%$ of its peak at $10\text{ meV}$ and $1.3\%$ at $220\text{ meV}$) also amplifies residual sensitivity. Widening the CAP box leaves the $80\text{ meV}$ residual virtually unchanged ($2.73\times 10^{-2}$ vs $2.74\times 10^{-2}$), consistent with slow near-threshold outgoing propagation and finite-time Fourier truncation rather than CAP reflection. All Model~I accuracy comparisons below are therefore performed over the identical finite-time window ($T_{\mathrm{tot}} = 6.53\text{ ps}$) against the $512 \times 128$ 2D FFT grid-based reference, which exhibits the same finite-time threshold and resonance structures.
+
+Figure~\ref{fig:m1_bench}(a) and Table~\ref{tab:bench_summary} show the resulting accuracy comparison at $\Delta z_{\mathrm{eq}} = 0.06\text{ \AA}$ ($S = 1.68$). Coupling to the surface mode shifts the dissociation threshold upward relative to the rigid 1D profile and introduces multiple narrow resonance structures across $20\text{--}90\text{ meV}$. Gauss--Hermite pre-diagonalization converges steadily with basis size: the RMS deviation from the 2D grid-based reference drops from $3.5\times 10^{-3}$ at $\Nst = 18$ to $1.2\times 10^{-4}$ (median $1.2\times 10^{-5}$, max $1.3\times 10^{-3}$) at $\Nst = 22$, and to $1.7\times 10^{-5}$ (max $1.0\times 10^{-4}$) at $\Nst = 24$. Matrix-free sparse QVC Taylor propagation ($K=6$, $\Nst=22$) yields $\mathrm{RMS} = 3.6\times 10^{-3}$ (max $2.3\times 10^{-2}$), with the difference relative to Gauss--Hermite isolating the cubic and higher-order anharmonicity of the Gaussian barrier shift $V_{\mathrm{in}}(s - z_1)$. Omitting the quadratic curvature terms (LVC) increases the RMS error by roughly fourteenfold to $5.1\times 10^{-2}$ (max $0.196$), reflecting the importance of local force-constant reduction and second-order barrier curvature.
+
+\subsection{Basis Optimization for Strong Lattice Displacement}
+\label{sec:polaron_bench}
+
+To test basis convergence under strong adsorption-induced lattice relaxation, we increase the equilibrium shift in Eq.~\eqref{eq:model1_pes} to $\Delta z_{\mathrm{eq}} = 0.14\text{ \AA}$ while retaining $\eta = 0.18$, raising the idealized equal-curvature Huang--Rhys factor to $S = 9.15$. Reaction probabilities for $\Nst = 6\text{--}24$ are compared against a $512 \times 144$ 2D FFT grid-based reference ($|z_1|\le 1.25\text{ bohr}$, $T_{\mathrm{tot}}=6.53\text{ ps}$; $N_q=112$ vs $144$ difference $\mathrm{RMS} = 9.0\times 10^{-14}$, remaining norm $0.35\%$).
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.90\textwidth]{figures/fig3_polaron_midpoint.pdf}
+    \caption{Strong lattice displacement benchmark ($\Delta z_{\mathrm{eq}}=0.14\text{ \AA}$, $18\%$ force-constant reduction, $S=9.15$, $T_{\mathrm{tot}}=6.53\text{ ps}$). (a) Maximum dissociation-probability deviation $\max_E |\Delta P_{\mathrm{diss}}(E)|$ relative to the $512 \times 144$ 2D FFT grid-based reference for the bare $Q=0$ basis and the static midpoint-shifted basis ($S_{\mathrm{eff}}=2.29$). (b) Comparison of actual numerical local vibrational ground-state weights $|\langle n|\chi_0\rangle|^2$ at the inner barrier ($s=0.45\text{ bohr}$, $\hbar\omega_{\mathrm{loc}}=17.54\text{ meV}$, $\langle z_1\rangle=0.152\text{ \AA}$) in both bases with the idealized equal-curvature Poisson envelopes.}
+    \label{fig:polaron}
+\end{figure*}
+
+As shown in Fig.~\ref{fig:polaron}(a) and Table~\ref{tab:bench_summary}, the bare $Q=0$ basis remains far from convergence even at $\Nst = 24$ ($\max|\Delta P| = 0.176$, $\mathrm{RMS} = 2.9\times 10^{-2}$). Centering the static basis at $Q_{\mathrm{mid}} = \frac{1}{2}Q_{\mathrm{eq}}$ reduces the maximum deviation to $1.1\times 10^{-2}$ at $\Nst=16$, $1.7\times 10^{-3}$ at $\Nst=20$, and $1.3\times 10^{-4}$ ($\mathrm{RMS}=2.3\times 10^{-5}$) at $\Nst=24$, while preserving a channel-diagonal molecular kinetic operator.
+
+To examine the mechanism beyond the idealized equal-curvature $S_{\mathrm{eff}}=S/4$ estimate, we diagonalized the exact 1D local vibrational Hamiltonian $\Hph + \dVcoup(s, z_1)$ on a fine $z_1$ grid ($N_q=256$) at key reaction coordinates (Fig.~\ref{fig:polaron}(b) and Table~S3). On the product plateau ($s_f = -4.5\text{ bohr}$), the $18\%$ force-constant reduction lowers the local spacing to $18.11\text{ meV}$ and squeezes the local eigenstates, increasing the bare missing weight of the local ground state $|\chi_0\rangle$ at $\Nst=16$ from $2.5\%$ (ideal Poisson) to $3.2\%$. At the inner barrier ($s = 0.45\text{ bohr}$), nonlinear barrier-displacement coupling pushes the local equilibrium further to $\langle z_1\rangle = 0.152\text{ \AA}$ and reduces the local spacing to $17.54\text{ meV}$ ($12.3\%$ frequency lowering). Consequently, the bare basis misses $9.7\%$ of $|\chi_0\rangle$ at $\Nst=16$ and $8.9\times 10^{-4}$ at $\Nst=24$---and misses $1.3\%$ and $7.0\%$ of the excited local states $|\chi_1\rangle$ and $|\chi_2\rangle$ even at $\Nst=24$. In the static midpoint basis, the missing weight of barrier $|\chi_0\rangle$ drops to $2.6\times 10^{-6}$ ($\Nst=16$) and $2.0\times 10^{-11}$ ($\Nst=24$), with $|\chi_2\rangle$ captured to $5.3\times 10^{-8}$ at $\Nst=24$. The slower dynamical convergence of the bare basis thus reflects both the broadened overlap tails of displaced, squeezed local states across the barrier and the high sensitivity of narrow precursor resonances to small potential-projection errors.
+
+\subsection{Multimode Coupling and Basis Compression (Models~II and~III)}
+\label{sec:multimode}
+
+To assess multimode compression where Hilbert-space reduction occurs ($M \ge 2$), we construct two coupled scattering models on $s \in [-14, 34]\text{ bohr}$ ($N_s = 256$, $s_f = -4.0\text{ bohr}$, $s_{\mathrm{asy}}=22.0\text{ bohr}$, CAPs at $s < -5.5$ and $s > 24.5\text{ bohr}$, $V_{\mathrm{exo}}=0.20\text{ eV}$, $A_{\mathrm{in}}=0.125\text{ eV}$, $D_{\mathrm{w}}=0.105\text{ eV}$, $A_{\mathrm{out}}=0.022\text{ eV}$, $E_i \in [15, 210]\text{ meV}$, $\Delta t = 18\text{ au}$).
+
+\paragraph{Model~II ($M=2$ with Duschinsky mixing).}
+Model~II couples a primary vertical mode $z_1$ ($\hbar\omega_1 = 20\text{ meV}$, $\lambda_1 = 0.85$, $\Delta z_{1,\mathrm{eq}} = 0.050\text{ \AA}$, $\eta_1 = 0.16$, i.e., $8.3\%$ frequency lowering) and a secondary lateral mode $z_2$ ($\hbar\omega_2 = 14\text{ meV}$, $\lambda_2 = 0.30$, $\Delta z_{2,\mathrm{eq}} = 0.028\text{ \AA}$, $\eta_2 = 0.10$, i.e., $5.1\%$ frequency lowering) via a bilinear Duschinsky coupling $h_{12}(s) = 0.16\sqrt{k_1 k_2}\,f_{\mathrm{sw}}(s)$:
+\begin{align}
+    V_{\mathrm{PES}}(s,z_1,z_2)
+    &= V_{\mathrm{path}}(s) + \big[V_{\mathrm{in}}(s - \lambda_1 z_1 - \lambda_2 z_2) \nonumber \\
+    &\quad - V_{\mathrm{in}}(s)\big] + \tfrac{1}{2}k_{1,\mathrm{eff}}(s)\tilde{z}_1^2 \nonumber \\
+    &\quad + \tfrac{1}{2}k_{2,\mathrm{eff}}(s)\tilde{z}_2^2 + h_{12}(s)\tilde{z}_1\tilde{z}_2,
+    \label{eq:model2_pes}
+\end{align}
+with $\tilde{z}_k = z_k - \Delta z_{k,\mathrm{eq}} f_{\mathrm{sw}}(s)$ and $k_{k,\mathrm{eff}}(s) = k_k[1 - \eta_k f_{\mathrm{sw}}(s)]$. Outside the inner-barrier region, $V_{\mathrm{path}}(s)$ coincides with $\min_{z_1,z_2} V_{\mathrm{PES}}$, whereas barrier coupling lowers this minimum by $17.0\text{ meV}$ at $s = 0.05\text{ bohr}$.
+
+Convergence checks for Model~II separate four error sources (Table~S5 and Fig.~S1(b)): time-step halving ($\Delta t = 18 \to 9\text{ au}$) changes $\Pdiss$ by $\mathrm{RMS} = 1.2\times 10^{-5}$; 3D reference grid refinement ($256\times 28\times 22 \to 256\times 36\times 28$ at $T_{\mathrm{tot}}=3.66\text{ ps}$) changes $\Pdiss$ by $\mathrm{RMS} = 7.2\times 10^{-4}$; the full $2\times 2$ effective Hessian remains strictly positive definite everywhere ($\min_s \lambda_{\min}/\min(k_1,k_2) = 0.840$, zero clipping); and extending the 3D reference propagation from $1.83$ to $3.66$ and $5.49\text{ ps}$ lowers the remaining norm from $8.9\%$ to $2.4\%$ and $1.6\%$ (median unitarity residual $8.2\times 10^{-4} \to 3.0\times 10^{-4}$). The time-truncation difference between $3.66$ and $5.49\text{ ps}$ is $\mathrm{RMS} = 2.2\times 10^{-3}$ overall (peaking on a narrow resonance at $33\text{ meV}$, and dropping to $1.1\times 10^{-3}$ for $E_i \ge 60\text{ meV}$), which is comparable to the tightest basis-truncation errors below. Basis comparisons in Fig.~\ref{fig:m2_bench} are therefore evaluated over the identical finite-time $3.66\text{ ps}$ window; an explicit check at $5.49\text{ ps}$ confirms the same relative ordering ($\mathrm{RMS}=3.8\times 10^{-3}$ for hierarchical $\Nst=51$ vs $6.3\times 10^{-3}$ for direct $10\times 8$, $\Nst=99$).
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.90\textwidth]{figures/fig4_m2_multimode.pdf}
+    \caption{Model~II benchmark ($M=2$ with local force-constant softening and Duschinsky mixing, $T_{\mathrm{tot}}=3.66\text{ ps}$) against the $256\times 36\times 28$ 3D FFT grid-based reference. (a) Total dissociation probability comparing the 3D reference, $M=1$ only ($\mathrm{RMS}=1.3\times 10^{-2}$), and hierarchical Fock QVC ($N_{\mathrm{st}}=51$). (b) $\mathrm{RMS}|\Delta P_{\mathrm{diss}}|$ versus channel count $N_{\mathrm{st}}$ comparing regular direct-product, anisotropic direct-product, uniform simplex, and coupling-weighted hierarchical Fock truncations ($w_2=1.8$ and $w_2=2.6$).}
+    \label{fig:m2_bench}
+\end{figure*}
+
+Figure~\ref{fig:m2_bench}(b) compares regular direct-product, anisotropic direct-product, uniform simplex, and hierarchical Fock QVC bases ($K=5$). Omitting $z_2$ ($M=1$ only, $\Nst=13$) leaves an error floor of $\mathrm{RMS} = 1.3\times 10^{-2}$. Accounting for coupling anisotropy improves direct products substantially: an anisotropic $12\times 4$ grid ($\Nst=65$, $\mathrm{RMS}=2.5\times 10^{-3}$) outperforms both regular $10\times 8$ ($\Nst=99$, $6.6\times 10^{-3}$) and uniform simplex $\Nmax=11$ ($\Nst=78$, $4.5\times 10^{-3}$). Coupling-weighted hierarchical Fock truncation reduces channel counts further for the tested configurations: at $\Nst=51$ ($w_2=1.8, N_{\mathrm{eff}}=12$), it achieves $\mathrm{RMS}=3.6\times 10^{-3}$, and increasing the weight anisotropy to $w_2=2.6$ ($N_{\mathrm{eff}}=14, \Nst=49$) lowers the error to $1.9\times 10^{-3}$---surpassing the $12\times 4$ and $12\times 6$ ($\Nst=91$) anisotropic direct products with fewer states. Conversely, pure harmonic-energy weighting ($w_2 = \omega_2/\omega_1 = 0.70$, $\Nst=51$) degrades the RMS error to $1.9\times 10^{-2}$ because it allocates too many quanta to the softer, more weakly coupled lateral mode.
+
+\paragraph{Model~III ($M=3$ with full $3\times 3$ Duschinsky mixing).}
+Model~III represents three distinct local vibrational degrees of freedom of an active site: vertical puckering $z_1$ ($\hbar\omega_1 = 20\text{ meV}$, $\lambda_1=0.85$, $\Delta z_{1,\mathrm{eq}}=0.050\text{ \AA}$, $\eta_1=0.16$), in-plane lateral motion $z_2$ ($\hbar\omega_2 = 14\text{ meV}$, $\lambda_2=0.30$, $\Delta z_{2,\mathrm{eq}}=0.025\text{ \AA}$, $\eta_2=0.10$), and a softer host-shell breathing mode $z_3$ ($\hbar\omega_3 = 11\text{ meV}$, $\lambda_3=0.18$, $\Delta z_{3,\mathrm{eq}}=0.015\text{ \AA}$, $\eta_3=0.06$, i.e., $3.0\%$ frequency lowering), coupled by full $3\times 3$ Duschinsky terms $h_{ij}^{\mathrm{pol}}(s) = c_{ij}\sqrt{k_i k_j}\,f_{\mathrm{sw}}(s)$ ($c_{12}=0.14$, $c_{13}=0.10$, $c_{23}=0.08$) and barrier cross-curvatures $\lambda_i\lambda_j V_{\mathrm{in}}''(s)$:
+\begin{align}
+    V_{\mathrm{PES}}(s,\bz)
+    &= V_{\mathrm{path}}(s) + V_{\mathrm{in}}\!\left(s - \sum_{i=1}^{3}\lambda_i z_i\right) - V_{\mathrm{in}}(s) \nonumber \\
+    &\quad + \frac{1}{2}\sum_{i,j=1}^{3} K^{\mathrm{pol}}_{ij}(s)\,\tilde{z}_i\tilde{z}_j.
+    \label{eq:model3_pes}
+\end{align}
+The full $3\times 3$ effective Hessian stays strictly positive definite across the grid ($\min_s \lambda_{\min}/\min_k k_k = 0.912$, zero clipping), and barrier coupling lowers $\min_{\bz} V_{\mathrm{PES}}$ by $17.6\text{ meV}$ below $V_{\mathrm{path}}$ at $s=0.05\text{ bohr}$.
+
+Because a converged 4D $(s,z_1,z_2,z_3)$ FFT grid propagation is prohibitive here, we establish the Model~III reference and error budget carefully. First, to evaluate the QVC potential approximation independently of basis truncation, we computed exact 3D Gauss--Hermite quadrature matrix elements ($18\times 12\times 10$ nodes) of the full nonlinear potential Eq.~\eqref{eq:model3_pes} on the $N_{\mathrm{eff}}=6$ ($\Nst=24$) subspace at five representative coordinates ($s = 5.0, 2.75, 0.90, 0.45, -4.0\text{ bohr}$; Table~S5). Outside the inner barrier, QVC reproduces the quadrature eigenvalues to $< 10^{-3}\text{ meV}$, whereas on the barrier flank and crest ($s = 0.90, 0.45\text{ bohr}$) cubic and quartic Gaussian anharmonicity produces a maximum deviation of $0.28$ and $0.06\text{ meV}$ among the lowest six diabatic eigenvalues (compared with $2.0\text{--}6.5\text{ meV}$ for LVC). While this verifies accuracy of the static QVC potential matrix elements, it does not replace a full 4D dynamical grid reference. Second, for dynamical basis-truncation benchmarks within the QVC Hamiltonian ($T_{\mathrm{tot}}=2.61\text{ ps}$, $6\,000$ steps, $K=6$), we define the unconstrained weighted simplex
+\begin{equation}
+    n_1 + 1.8\,n_2 + 2.5\,n_3 \le N_{\mathrm{eff}},
+    \label{eq:m3_hier_def}
+\end{equation}
+with no additional per-mode upper caps, generating exact state counts $\Nst = 24, 45, 76, 117, 172, 241, 328, 433$ for $N_{\mathrm{eff}} = 6, 8, 10, 12, 14, 16, 18, 20$. Enlarging from $N_{\mathrm{eff}}=18$ ($\Nst=328$, $\max \bn = (18,10,7)$) to $N_{\mathrm{eff}}=20$ ($\Nst=433$, $\max \bn = (20,11,8)$) changes $\Pdiss(E_i)$ by $\mathrm{RMS} = 1.2\times 10^{-4}$ (max $5.2\times 10^{-4}$). We therefore adopt $N_{\mathrm{eff}}=20$ ($\Nst=433$) as a large-basis QVC reference converged with respect to the tested basis enlargement. Within this QVC Hamiltonian ($\Nst=117$), time-step halving ($\Delta t = 18 \to 9\text{ au}$) gives $\mathrm{RMS} = 2.4\times 10^{-5}$, and raising Taylor order from $K=5$ to $7$ gives $\mathrm{RMS} = 6.9\times 10^{-10}$. Extending propagation time from $2.61$ to $3.92$ and $5.22\text{ ps}$ lowers the remaining norm from $3.9\%$ ($4.3\%$ in the 433-state reference) to $1.7\%$ and $1.2\%$ and lowers median $|U-1|$ from $1.6\times 10^{-3}$ to $5.6\times 10^{-4}$ (Fig.~S1(b)), with a finite-time difference of $\mathrm{RMS} = 3.7\times 10^{-3}$ overall ($1.1\times 10^{-3}$ for $E_i \ge 60\text{ meV}$) between $2.61$ and $5.22\text{ ps}$. All Model~III basis comparisons are thus finite-time ($2.61\text{ ps}$) assessments within the QVC Hamiltonian.
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.92\textwidth]{figures/fig5_m3_multimode_perf.pdf}
+    \caption{Three-mode Model~III benchmark ($M=3$ with full $3\times 3$ Duschinsky mixing, QVC Hamiltonian, $T_{\mathrm{tot}}=2.61\text{ ps}$). (a) Deviation $\Delta P_{\mathrm{diss}}(E_i) = P - P_{\mathrm{Ref}}$ relative to the large-basis QVC reference ($N_{\mathrm{eff}}=20$, $N_{\mathrm{st}}=433$) for $M=1$ only, converged $M=2$ only ($N_{\mathrm{st}}=129$), and $M=3$ hierarchical bases ($N_{\mathrm{st}}=117, 172$); inset shows total $P_{\mathrm{diss}}(E_i)$. (b) Basis compression and weight sensitivity versus $N_{\mathrm{st}}$ comparing regular and anisotropic direct products, uniform simplex, coupling-weighted hierarchical Fock bases, and pure harmonic-energy weighting. (c) Measured operator storage (MB) and (d) single-threaded wall-clock time (s, mean $\pm$ std over 3 repeated trials, 6,000 steps) comparing optimized dense pre-diagonalization ($\mathbf{U}_{\mathrm{ri}}$ and $\mathbf{P}_{1/2}$) against matrix-free sparse Taylor propagation ($K=5$).}
+    \label{fig:m3_bench}
+\end{figure*}
+
+Figure~\ref{fig:m3_bench}(a,b) and Table~\ref{tab:bench_summary} quantify both the physical role of the weak third mode $z_3$ and the basis-truncation trade-offs across schemes. Converging the two-mode ($n_3 = 0$) model up to $N_{\mathrm{eff}}=20$ ($\Nst=129$) yields an irreducible mode-omission floor of $\mathrm{RMS} = 2.5\times 10^{-3}$ (max shift $+0.0115$ on a narrow precursor resonance at $32\text{ meV}$), compared with $1.3\times 10^{-2}$ for $M=1$ only. Analyzing the channel-resolved reactive fluxes of the 433-state reference shows that $z_3$ is excited ($n_3 \ge 1$) in $10.3\%$ of reactive flux on average (up to $13.9\%$, max probability $0.109$) and contributes $1.2\text{ meV}$ ($1.7\%$) to the bare reactive phonon energy transfer, versus $66.0\text{ meV}$ ($89.3\%$) for $z_1$ and $6.6\text{ meV}$ ($9.0\%$) for $z_2$. Because $z_3$ has a modest effect on total $\Pdiss$, a three-mode calculation improves on the converged $M=2$ model only once primary- and secondary-mode truncation errors drop below $2.5\times 10^{-3}$. Under the default weights $(1.0, 1.8, 2.5)$, $N_{\mathrm{eff}}=12$ ($\Nst=117$, $n_1 \le 12$) gives $\mathrm{RMS}=3.4\times 10^{-3}$ (still above the $M=2$ floor), whereas $N_{\mathrm{eff}}=14$ ($\Nst=172$, $n_1\le 14$) reaches $\mathrm{RMS}=1.15\times 10^{-3}$ (less than half the $M=2$ floor) and $N_{\mathrm{eff}}=16$ ($\Nst=241$) reaches $4.2\times 10^{-4}$.
+
+Comparing truncation schemes at matched accuracy in Fig.~\ref{fig:m3_bench}(b) (complete sweep in Table~S6) shows consistent gains for the tested anisotropic configurations. Against unbiased or modestly anisotropic direct products ($10\times 5\times 4$, $\Nst=330$, $\mathrm{RMS}=5.6\times 10^{-3}$) and uniform simplex truncation ($\Nmax=11$, $\Nst=364$, $4.3\times 10^{-3}$), hierarchical truncation at $N_{\mathrm{eff}}=12$ ($\Nst=117$, $3.4\times 10^{-3}$) achieves lower error with roughly threefold fewer channels. Even against hand-tuned anisotropic direct products that match the coupling hierarchy---$12\times 4\times 2$ ($\Nst=195$, $2.1\times 10^{-3}$) and $14\times 5\times 3$ ($\Nst=360$, $6.2\times 10^{-4}$)---hierarchical Fock truncation still saves a factor of $1.5\text{--}2.1$ in basis size at comparable error: $N_{\mathrm{eff}}=14$ ($\Nst=172$) achieves $1.15\times 10^{-3}$, and stronger coupling weights $(1.0, 2.0, 3.0)$ achieve $1.9\times 10^{-3}$ at $\Nst=123$ (already below the $M=2$ floor) and $6.4\times 10^{-4}$ at $\Nst=174$. Weight sensitivity tests at matched $\Nst \approx 117\text{--}135$ further demonstrate that pure harmonic-energy weights $(1.0, 0.70, 0.55)$ degrade accuracy sharply ($\Nst=135$, $\mathrm{RMS}=1.6\times 10^{-2}$), confirming that weights should reflect coupling strength rather than bare mode frequency alone. At the same time, the improved accuracy of $(1.0, 2.0, 3.0)$ over $(1.0, 1.8, 2.5)$ underscores that a fixed weight vector is not globally optimal across all parameter regimes and should be calibrated to the mode coupling hierarchy.
+
+\subsection{Phonon-State-Resolved Scattering and Finite-Temperature Effects}
+\label{sec:obs_bench}
+
+Returning to Model~I ($T_{\mathrm{tot}} = 6.53\text{ ps}$), Fig.~\ref{fig:m1_bench}(b--d) examines state-resolved fluxes, energy partitioning, and thermal averaging. The first inelastic reflection channel $\Pscat_{0\to 1}(E_i)$ stays negligible below the $20\text{ meV}$ one-phonon threshold (maximum closed-channel flux $4.8\times 10^{-5}$ for $E_i < 19\text{ meV}$) before peaking near $0.73$ on low-energy resonances. At the product dividing surface $s_f = -4.5\text{ bohr}$, the switching function satisfies $1 - f_{\mathrm{sw}}(s_f) < 4\times 10^{-5}$ and the eigenvector derivative norm across the lowest six states is small ($\|\partial_s \mathbf{U}(s_f)\|_F = 3.7\times 10^{-4}\text{ bohr}^{-1}$). The orthogonal transformation Eq.~\eqref{eq:local_adb_proj} preserves total reactive flux to $1.3\times 10^{-14}$, and individual local-adiabatic channels ($n=0\text{--}5$) agree with direct projection onto numerical 1D eigenstates of $\Hph + \dVcoup(s_f, z_1)$ on the 2D grid to $\mathrm{RMS} = 4.4\times 10^{-4}$ at $\Nst=22$ and $7.7\times 10^{-5}$ at $\Nst=24$ (numerical and analytical harmonic eigenstates at $s_f$ agree to $1.7\times 10^{-14}$). As shown in Fig.~\ref{fig:m1_bench}(c), the bare-basis reactive phonon energy transfer ($45\text{--}105\text{ meV}$) is dominated by static polaron dressing, whereas local-adiabatic projection isolates a dynamical vibrational excitation of $5\text{--}24\text{ meV}$ ($0.3\text{--}1.2$ quanta).
+
+For finite surface temperature ($T_s = 300\text{ K}$, $k_{\mathrm{B}}T_s = 25.85\text{ meV}$), we converge the thermal initial-state cutoff and the propagation basis size independently across $n_0 = 0\text{--}8$ (covering $99.91\%$ of the exact harmonic partition function $Z_{\mathrm{ph}}$) and $\Nst = 22, 26, 30, 34$ (Table~S4 and Fig.~S1(c)). At converged $\Nst = 34$, truncating to $n_0 = 0\text{--}4$ ($97.91\%$ weight) without weight renormalization introduces a $1.7\times 10^{-2}$ RMS deficit, whereas renormalizing the truncated weights lowers the thermal truncation error to $3.0\times 10^{-3}$ for $n_0 \le 4$, $5.7\times 10^{-4}$ for $n_0 \le 6$ ($99.56\%$), and $1.8\times 10^{-4}$ for $n_0 \le 7$ ($99.80\%$), while the unrenormalized tail beyond $n_0 = 8$ is only $7.6\times 10^{-4}$. Independently, because adsorption shifts each initial state's Franck--Condon distribution upward in $n$, higher thermal states require larger $\Nst$: relative to $\Nst = 34$, the $n_0 = 8$ probability has $\mathrm{RMS} = 5.3\times 10^{-2}$ at $\Nst = 22$ and $1.3\times 10^{-2}$ at $\Nst = 26$, converging to $8.3\times 10^{-4}$ at $\Nst = 30$; the resulting $300\text{ K}$ average over $n_0 = 0\text{--}8$ converges rapidly from $6.4\times 10^{-4}$ ($\Nst=22$) to $5.3\times 10^{-5}$ ($\Nst=26$) and $1.7\times 10^{-6}$ ($\Nst=30$). As shown in Fig.~\ref{fig:m1_bench}(d) ($n_0=0\text{--}8$, $\Nst=34$), thermal averaging damps the sharp low-energy dips and enhances reactivity between $15$ and $60\text{ meV}$ via superelastic phonon absorption from $n_0 \ge 1$.
+
+\begin{table*}[t]
+\centering
+\caption{Summary of reduced-dimensional benchmarks: Model~I ($M=1$, vs $512\times 128$ 2D FFT grid reference, $T_{\mathrm{tot}}=6.53\text{ ps}$), strong lattice displacement ($\Delta z_{\mathrm{eq}}=0.14\text{ \AA}$, vs $512\times 144$ 2D grid reference), Model~II ($M=2$, vs $256\times 36\times 28$ 3D grid reference, $T_{\mathrm{tot}}=3.66\text{ ps}$), and Model~III ($M=3$, vs large-basis QVC reference $N_{\mathrm{eff}}=20$, $N_{\mathrm{st}}=433$, $T_{\mathrm{tot}}=2.61\text{ ps}$).}
+\label{tab:bench_summary}
+{\scriptsize
+\setlength{\tabcolsep}{1.5pt}
+\begin{ruledtabular}
+\begin{tabular}{@{}llcccl@{}}
+Benchmark & Method / Config. & $\Nst$ & $\mathrm{RMS}|\Delta P|$ & $\max|\Delta P|$ & Key Diagnostic \\
+\hline
+\textbf{Model I ($M=1$)} & GH Pre-diag & 22 & $1.23\times 10^{-4}$ & $1.32\times 10^{-3}$ & Closed $4.8\times 10^{-5}$; $\Delta t$ $1.8\times 10^{-5}$ \\
+($\Delta z_{\mathrm{eq}}=0.06\text{ \AA}$, & GH Pre-diag & 24 & $1.69\times 10^{-5}$ & $1.00\times 10^{-4}$ & Local-adb ch.\ $0\text{--}5$: $7.7\times 10^{-5}$ \\
+vs 2D FFT Ref) & QVC Sparse ($K=6$) & 22 & $3.65\times 10^{-3}$ & $2.27\times 10^{-2}$ & Softening \& barrier curvature \\
+ & LVC Sparse ($K=6$) & 22 & $5.06\times 10^{-2}$ & $1.96\times 10^{-1}$ & Omits quadratic curvature \\
+\hline
+\textbf{Strong Displ.} & Bare $Q=0$ ($S=9.15$) & 24 & $2.95\times 10^{-2}$ & $1.76\times 10^{-1}$ & Barrier $|\chi_2\rangle$ misses $7.0\%$ \\
+($\Delta z_{\mathrm{eq}}=0.14\text{ \AA}$) & Midpoint ($S_{\mathrm{eff}}=2.29$) & 24 & $2.28\times 10^{-5}$ & $1.34\times 10^{-4}$ & Barrier $|\chi_2\rangle$ misses $5.3\times 10^{-8}$ \\
+\hline
+\textbf{Model II ($M=2$)} & $M=1$ only & 13 & $1.34\times 10^{-2}$ & $4.77\times 10^{-2}$ & Omits $z_2$ \& Duschinsky $h_{12}$ \\
+(Duschinsky, & Direct ($10\times 8$ / $12\times 4$) & 99 / 65 & $6.59\text{ / }2.49\times 10^{-3}$ & $3.72\text{ / }1.40\times 10^{-2}$ & Anisotropy cuts direct size \\
+vs 3D FFT Ref) & Simplex ($\Nmax=11$) & 78 & $4.46\times 10^{-3}$ & $2.09\times 10^{-2}$ & Uniform total-quanta cutoff \\
+ & Hier.\ ($w_2=1.8$ / $2.6$) & 51 / 49 & $3.58\text{ / }1.88\times 10^{-3}$ & $1.85\text{ / }0.89\times 10^{-2}$ & Pure energy ($0.70$): $1.86\times 10^{-2}$ \\
+\hline
+\textbf{Model III ($M=3$)} & $M=1$ / $M=2$ ($n_3=0$) & 15 / 129 & $1.26\text{ / }0.25\times 10^{-2}$ & $5.10\text{ / }1.15\times 10^{-2}$ & Floors ($z_3$: $1.7\%$ $\langle\Delta E\rangle$) \\
+($3\times 3$ Duschinsky, & Direct ($10\times 5\times 4$ / $14\times 5\times 3$) & 330 / 360 & $5.61\text{ / }0.62\times 10^{-3}$ & $3.51\text{ / }0.34\times 10^{-2}$ & Aniso.\ box needs 360 states \\
+vs QVC $\Nst=433$) & Simplex ($\Nmax=11$) & 364 & $4.32\times 10^{-3}$ & $2.19\times 10^{-2}$ & Ref $328$ vs $433$: $1.2\times 10^{-4}$ \\
+ & Hier.\ $(1,1.8,2.5)$, $N_{\mathrm{eff}}=12/14$ & 117 / 172 & $3.36\text{ / }1.15\times 10^{-3}$ & $1.81\text{ / }0.75\times 10^{-2}$ & $N_{\mathrm{eff}}=14$ clears $M=2$ floor \\
+ & Hier.\ $(1,2.0,3.0)$, $N_{\mathrm{eff}}=13/15.2$ & 123 / 174 & $1.88\text{ / }0.64\times 10^{-3}$ & $0.81\text{ / }0.35\times 10^{-2}$ & $\sim 2\times$ fewer than $14\times 5\times 3$ \\
+\end{tabular}
+\end{ruledtabular}
+}
+\end{table*}
+
+\subsection{Computational Performance and Applicability}
+\label{sec:perf_scaling}
+
+When assessing computational efficiency, two distinct sources of improvement must be separated: (i) basis-size reduction from hierarchical Fock truncation at fixed propagator, and (ii) operator-storage and runtime scaling of matrix-free propagation relative to dense pre-diagonalization at fixed basis size $\Nst$. Under the same matrix-free propagator on Model~III (Table~S6), hierarchical truncation at $\Nst=172$ ($70.5\text{ s}$, $\mathrm{RMS}=1.15\times 10^{-3}$) runs $1.7\times$ faster than anisotropic direct $14\times 5\times 3$ ($120.8\text{ s}$) and $2.2\times$ faster than simplex $\Nmax=11$ ($152.0\text{ s}$, $\mathrm{RMS}=4.3\times 10^{-3}$).
+
+To benchmark propagators fairly at fixed $\Nst$ without multi-threaded BLAS contention or mixed-dtype casting artifacts, we compare three single-threaded FP64 implementations on Model~III ($M=3$, $N_s=256$, Apple M3 Max, 36~GB RAM, macOS 26.7.3, Python 3.13.9, NumPy 2.3.5, SciPy 1.16.3, OpenBLAS 0.3.30 pinned to one thread via \texttt{OPENBLAS\_NUM\_THREADS=1}): (1) real/imaginary-split dense pre-diagonalization storing real $\mathbf{U}(s)$ ($\mathbf{U}_{\mathrm{ri}}$, $8N_s\Nst^2$ bytes), (2) pre-fused complex dense pre-diagonalization storing $\mathbf{P}_{1/2}(s)$ ($16N_s\Nst^2$ bytes, one complex matmul per half-step), and (3) matrix-free scalar-factored sparse Taylor propagation ($K=5$) using stacked CSR float64 views. Each configuration is warmed up and timed over three repeated trials of $1\,000$ steps (extrapolated to $6\,000$ steps including setup time, verified against direct $6\,000$-step runs to $<1\%$ in wall time and $\mathrm{RMS} = 6.9\text{--}8.2\times 10^{-10}$ in $\Pdiss$).
+
+\begin{table*}[t]
+\centering
+\caption{Single-threaded Model~III propagator benchmark ($M=3$, $N_s=256$, FP64, \texttt{OPENBLAS\_NUM\_THREADS=1}): operator storage, wavepacket storage, and 6,000-step wall-clock time (mean $\pm$ std over 3 repeated trials, setup + propagation) comparing real/imaginary-split dense pre-diagonalization ($\mathbf{U}_{\mathrm{ri}}$), fused complex pre-diagonalization ($\mathbf{P}_{1/2}$), and matrix-free sparse Taylor propagation (MF, $K=5$). Across all rows, MF matches dense pre-diagonalization to $\mathrm{RMS} < 10^{-9}$.}
+\label{tab:m3_perf}
+{\footnotesize
+\setlength{\tabcolsep}{3.0pt}
+\begin{ruledtabular}
+\begin{tabular}{@{}lrrrrrrrrrr@{}}
+Basis & $\Nst$ & \multicolumn{3}{c}{Operator storage (MB)} & Mem.\ ratio & $\boldsymbol{\psi}$ & \multicolumn{3}{c}{Wall time, 6\,000 steps (s)} & Speedup \\
+\cmidrule(lr){3-5}\cmidrule(lr){8-10}
+ & & $\mathbf{U}_{\mathrm{ri}}$ & $\mathbf{P}_{1/2}$ & MF\footnote{Sum of fixed grid-dependent QVC scalars ($20.0\text{ KB}$) plus grid-independent CSR stencils ($4.1\text{--}85.8\text{ KB}$).} & ($\mathbf{U}_{\mathrm{ri}}$ / $\mathbf{P}_{1/2}$) & (MB) & $\mathbf{U}_{\mathrm{ri}}$ & $\mathbf{P}_{1/2}$ & MF & ($\mathbf{U}_{\mathrm{ri}}$ / $\mathbf{P}_{1/2}$) \\
+\hline
+Hier.\ 6 & 24 & 1.22 & 2.25 & 0.024 & $52\times$ / $96\times$ & 0.09 & $4.5 \pm 0.1$ & $2.7 \pm 0.3$ & $11.2 \pm 0.2$ & $0.40\times$ / $0.24\times$ \\
+Hier.\ 8 & 45 & 4.13 & 7.91 & 0.028 & $147\times$ / $281\times$ & 0.18 & $8.2 \pm 0.0$ & $5.2 \pm 0.0$ & $21.2 \pm 0.1$ & $0.39\times$ / $0.24\times$ \\
+Hier.\ 10 & 76 & 11.58 & 22.56 & 0.035 & $326\times$ / $636\times$ & 0.30 & $17.6 \pm 0.2$ & $10.6 \pm 0.2$ & $33.9 \pm 0.4$ & $0.52\times$ / $0.31\times$ \\
+Hier.\ 12 & 117 & 27.19 & 53.47 & 0.046 & $593\times$ / $1\,167\times$ & 0.46 & $38.9 \pm 0.2$ & $22.7 \pm 0.2$ & $50.0 \pm 0.3$ & $0.78\times$ / $0.45\times$ \\
+Simp.\ 9 & 220 & 95.39 & 189.06 & 0.075 & $1\,264\times$ / $2\,506\times$ & 0.86 & $127.2 \pm 2.1$ & $74.5 \pm 0.2$ & $93.9 \pm 0.3$ & $1.35\times$ / $0.79\times$ \\
+Hier.\ 18 & 328 & 211.41 & 420.25 & 0.103 & $2\,045\times$ / $4\,066\times$ & 1.28 & $396.1 \pm 0.2$ & $171.1 \pm 0.1$ & $108.4 \pm 0.6$ & $3.65\times$ / $1.58\times$ \\
+\end{tabular}
+\end{ruledtabular}
+}
+\end{table*}
+
+Table~\ref{tab:m3_perf} and Fig.~\ref{fig:m3_bench}(c,d) reveal two complementary scaling regimes on this CPU platform. First, in operator storage, matrix-free propagation stores a constant $20.0\text{ KB}$ of grid-dependent QVC scalars ($10$ fields across $N_s = 256$) plus $4.1\text{--}85.8\text{ KB}$ of grid-independent CSR stencils, reducing operator storage by $52\text{--}2\,045\times$ relative to $\mathbf{U}_{\mathrm{ri}}$ and by $96\text{--}4\,066\times$ relative to $\mathbf{P}_{1/2}$. Full peak-memory accounting (Table~S7) shows that temporary propagation buffers scale linearly with $\Nst N_s$ and can be reduced further ($2.4\times$ lower peak traced memory) by looping over the nine ladder stencils rather than stacking them, with comparable runtime at large $\Nst$ ($82.8\text{ s}$ at $\Nst=220$, $116.0\text{ s}$ at $\Nst=328$). Second, in wall-clock time on this small 1D grid, optimized dense pre-diagonalization is faster for $\Nst \le 117$ because dense BLAS GEMM operates at higher arithmetic intensity than five-order sparse full-QVC evaluation when the dense matrices fit comfortably in RAM. Because dense pre-diagonalization scales as $\mathcal{O}(\Nst^2)$ while matrix-free scales linearly in $\Nst$, matrix-free propagation crosses over near $\Nst \approx 150$ against $\mathbf{U}_{\mathrm{ri}}$ and near $\Nst \approx 250$ against $\mathbf{P}_{1/2}$, running $3.65\times$ faster than $\mathbf{U}_{\mathrm{ri}}$ and $1.58\times$ faster than $\mathbf{P}_{1/2}$ at $\Nst = 328$ (where the sharp growth in $\mathbf{U}_{\mathrm{ri}}$ runtime is consistent with increasing memory-traffic overhead as the working eigenvector arrays exceed several hundred megabytes, although hardware-counter profiling was not performed). These wall-clock crossover numbers depend on the single-threaded CPU implementation, coupling density, and grid size, and should not be extrapolated directly to GPU architectures.
+
+On multidimensional surface scattering grids, however, operator storage becomes limiting long before the 1D wall-clock crossover. Table~\ref{tab:gpu_scaling} presents analytical FP64 memory estimates for a representative fixed-site 4D diatomic-surface L-shaped grid ($N_Z=360$ with $N_Z^{\mathrm{int}}=150$, $N_R^{\mathrm{int}}=40$, $N_R^{\mathrm{asy}}=5$, homonuclear angular grid $N_\theta\times N_\phi \approx 21\times 81$, yielding $N_{4\mathrm{D}}^{\mathrm{int}} \approx 1.02\times 10^7$ interaction points and $1.20\times 10^7$ total points per channel). Whereas pre-diagonalization stores $100\text{--}575\text{ GB}$ for $\mathbf{U}(q)$ (or twice as much for $\mathbf{P}_{1/2}(q)$) at $\Nst = 35\text{--}84$, storing the $1+M+M(M+1)/2$ QVC scalar fields requires $0.82\text{--}2.28\text{ GB}$, with grid-independent CSR stencils remaining below $0.1\text{ MB}$ and total device memory governed primarily by the wavepacket and temporary work arrays ($\sim 3\text{--}4\times$ the wavepacket footprint for low-buffer matrix-free propagation). Extending an existing rigid-surface 4D GPU solver therefore requires promoting $\psi(q)$ to $\psi(\bn,q)$ for batched kinetic transforms, replacing the interaction-region potential kernel, and recording channel-resolved fluxes at $R_f$ and $Z_{\mathrm{asy}}$.
+
+\begin{table}[t]
+\centering
+\caption{Analytical FP64 (\texttt{complex128}) memory estimates for extending PD-TDWP to a $1.02 \times 10^7$-point 4D interaction grid ($1.20\times 10^7$ total points per channel, $\Delta t = 10\text{ au}$).}
+\label{tab:gpu_scaling}
+{\footnotesize
+\setlength{\tabcolsep}{3.0pt}
+\begin{ruledtabular}
+\begin{tabular}{@{}lcccc@{}}
+Setup & $\Nst$ & $\boldsymbol{\psi}$ & Op.\ ($\mathbf{U}$ / QVC\footnote{Grid-dependent FP64 storage for $1+M+M(M+1)/2$ QVC scalars ($V_0, g_k, h_{kl}$) over $N_{4\mathrm{D}}^{\mathrm{int}}$ points; constant CSR stencils add $<0.1\text{ MB}$.}) & Est.\ cost\footnote{Order-of-magnitude wall-time estimate vs rigid 4D propagation assuming batched $\hatT_{4\mathrm{D}}$ and sparse polynomial potential steps; dense $M^2$ QVC cross-terms add overhead at large $M$.} \\
+\hline
+$M=1$ (GH) & 10 & 1.9 GB & \textbf{8.2} / 0.24 GB & $\sim 12\times$ \\
+$M=3$ (Hier.) & 35 & 6.7 GB & 100 / \textbf{0.82 GB} & $\sim 45\times$ \\
+$M=6$ (Simp.) & 84 & 16.1 GB & 575 / \textbf{2.28 GB} & $\sim 110\times$ \\
+\end{tabular}
+\end{ruledtabular}
+}
+\end{table}
+
+These scaling boundaries also define the physical domain of applicability of PD-TDWP. For light molecules scattering from heavy metal atoms (impulsive Baule mass-ratio factor $4\mu/(1+\mu)^2 \approx 4.1\%$ for $\mathrm{H_2}$ and $7.9\%$ for $\mathrm{D_2}$ on Pt), PD-TDWP is well suited to the entrance, precursor-resonance, and transition-state/dividing-surface region ($R \le R_f \approx 4.5\text{ bohr}$), where tunneling, zero-point energy, and low-to-moderate quantized phonon exchange ($\Delta E \sim 1\text{--}10\,\hbar\omega$) govern reactivity. Post-dissociation hot-atom relaxation of deep chemisorption exothermicity ($\sim 1\text{--}1.5\text{ eV}$ across many bulk modes at $R > R_f$), surface/subsurface spillover, and finite-temperature free-energy landscapes lie outside the Fock-truncated quantum regime and are more appropriately treated by classical or phase-space trajectory methods\cite{LiuHeWu2021ACR,WuLiu2025JCTC} on moving-surface machine-learning PESs.\cite{Chen2022CCL,TanChenLin2024ACSCat,LinChenLin2025WIREs,WeiChen2025JCP,LinChenLin2026ACSCat,ZhaoChen2026JCC,HeChen2026JACSAu} Before applying PD-TDWP to an \emph{ab initio}-trained moving-surface neural-network potential, three baseline checks against density functional theory are advisable: clean-surface and reaction-path energies within $\sim 5\text{--}10\text{ meV}$, bare-surface local phonon frequencies within $\sim 1\text{--}2\text{ meV}$ without spurious imaginary modes, and adsorption-induced surface-atom forces within $\sim 0.03\text{--}0.05\text{ eV/\AA}$. Finally, because a unitary few-mode model exhibits coherent Poincar\'e recurrences on timescales longer than physical bulk phonon lifetimes ($\tau_{\mathrm{ph}} \sim 0.3\text{--}2\text{ ps}$), coupling the Hermitian core to open-quantum-system treatments of irreversible bulk dissipation\cite{Dalibard1992,Saalfrank2006,ChinTEDOPA2010,ZhangLiuChen2025JCTC} remains a natural direction for future work.
+
+% ===========================================================================
+\section{Conclusions}
+\label{sec:conclusions}
+% ===========================================================================
+
+We have formulated and numerically assessed a phonon-diabatic time-dependent wavepacket (PD-TDWP) framework for incorporating quantized surface lattice motion into multidimensional molecule--surface reactive scattering calculations. By expanding the lattice degrees of freedom in a molecule-coordinate-independent vibrational eigenbasis together with a double-difference potential decomposition, the molecular kinetic-energy operator remains diagonal in the phonon-channel indices without derivative couplings, surface-energy double counting is avoided, and asymptotic decoupling is preserved. This structure enables existing rigid-surface TDWP kinetic propagators to be reused and allows hybrid combinations of rigid-surface and moving-surface machine-learning potentials.
+
+Reduced-dimensional benchmarks establish the numerical behavior and practical trade-offs of the framework across one-, two-, and three-mode scattering models. In Models~I and~II, PD-TDWP reproduces two- and three-dimensional FFT grid-based references accurately while isolating local-adiabatic dynamical phonon excitation from static lattice relaxation and achieving converged finite-temperature Boltzmann averages when both the thermal initial-state cutoff and propagation basis size are independently converged. For strong adsorption-induced surface displacement ($\Delta z_{\mathrm{eq}} = 0.14\text{ \AA}$), centering the static basis at the displacement midpoint lowers the maximum reaction-probability deviation by over three orders of magnitude at $\Nst=24$ by compressing the displaced and squeezed local eigenstate tails without introducing kinetic derivative coupling. In the three-mode Duschinsky-coupled QVC benchmark assessed against a large-basis QVC reference, coupling-weighted hierarchical Fock truncation achieves lower error with fewer states than the tested regular direct-product, anisotropic direct-product, uniform simplex, and pure-energy bases, although mode weights must reflect the physical coupling hierarchy and are not universally optimal. Single-threaded propagator benchmarks separate operator-memory reduction from wall-clock speedups: matrix-free short-step polynomial propagation lowers operator storage by two to three orders of magnitude across all tested channel counts and surpasses optimized dense pre-diagonalization in wall-clock time above $\Nst \approx 150$.
+
+The benchmarks also clarify the limitations and future scope of the approach. Basis compression arises only for $M \ge 2$ and relies on low-to-moderate, anisotropic multimode excitation; moreover, reduced-dimensional model validation and static quadrature checks on Model~III do not substitute for full-dimensional validation on \emph{ab initio} moving-surface potentials. Natural next steps include testing PD-TDWP on validated moving-surface machine-learning PESs from reduced-dimensional $(Z,R)$ cuts to 4D and 6D scattering, as well as coupling the unitary few-mode core to open-system descriptions of bulk-phonon dissipation to study lattice-mediated precursor resonances, quantized energy transfer, and surface-temperature-dependent reactivity.
+
+% ===========================================================================
+\section*{Supplementary Material}
+See the supplementary material for complete model potential, wavepacket, and CAP parameters; Model~I--III grid, time-step, propagation-time, and energy-resolved unitarity diagnostics (Fig.~S1 and Tables~S1--S5); strong-displacement local eigenstate overlap tables; Model~II and~III fair basis-truncation and weight-sensitivity sweeps; and complete single-threaded timing and peak-memory breakdowns (Tables~S6--S7).
+
+\begin{acknowledgments}
+This work was supported by the Strategic Priority Research Program of the Chinese Academy of Sciences (Grant No. XDB1170000).
+\end{acknowledgments}
+
+\section*{Data Availability}
+The Python verification scripts, raw benchmark datasets, environment specifications, execution logs, and figure-generation scripts supporting the findings of this study are openly available on GitHub at \url{https://github.com/njuchenjun/pd-tdwp}.\cite{Chen2026PDTDWPCode}
+
+\bibliography{references}
+
+\end{document}

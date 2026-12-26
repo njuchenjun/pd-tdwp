@@ -1,0 +1,5 @@
+M,truncation_label,direct_product_N,fock_or_hier_Nst,compression_ratio
+1,N_max=8,9,9,1.0
+2,N_max=6,49,28,1.75
+3,"Hierarchical (N_eff=6, w=(1,2,3))",175,30,5.8333
+6,N_max=3,4096,84,48.7619

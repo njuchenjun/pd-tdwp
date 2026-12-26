@@ -41,7 +41,8 @@ pd-tdwp-benchmarks/
 ├── data/
 │   ├── round2/                        # Archived JSON summaries, NPZ curve files, and logs (Models I-III)
 │   └── round3/                        # Archived P0 & P1 JSON summaries, NPZ curve files, and logs
-└── figures/                           # Publication-ready PDF and PNG figures (Figs. 1-5, Fig. S1)
+├── figures/                           # Publication-ready PDF and PNG figures (Figs. 1-5, Fig. S1)
+└── paper_v1/                          # Manuscript (main.tex/pdf), SI (tex/pdf), references.bib, figures & CSV figure source data (data/ + README.txt)
 ```
 
 ---
@@ -80,6 +81,16 @@ bash run_all_benchmarks.sh
 ```
 
 `run_all_benchmarks.sh` pins single-threaded BLAS (`OPENBLAS_NUM_THREADS=1`, `OMP_NUM_THREADS=1`, `VECLIB_MAXIMUM_THREADS=1`) so that dense pre-diagonalization and single-threaded SciPy CSR matrix-free timings are directly comparable without multi-threaded BLAS synchronization overhead.
+
+### 4. Compile the Manuscript and Supporting Information (`paper_v1/`)
+
+Compiled PDFs (`paper_v1/main.pdf` and `paper_v1/supporting_information.pdf`) and full LaTeX sources are archived in `paper_v1/`. To rebuild from source with TeX Live:
+
+```bash
+cd paper_v1
+pdflatex main.tex && bibtex main && pdflatex main.tex && pdflatex main.tex
+pdflatex supporting_information.tex && pdflatex supporting_information.tex
+```
 
 ---
 
